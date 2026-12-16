@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Calendar,
@@ -20,7 +20,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
-} from "lucide-react";
+} from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,24 +28,19 @@ gsap.registerPlugin(ScrollTrigger);
 // 1. MANCAFE MEDAN DATA
 // ============================================================================
 
-type MenuCategory =
-  | "All"
-  | "Signature Coffee"
-  | "Manual Brew"
-  | "Non-Coffee"
-  | "Light Bites";
-type VisitIntent = "wfc" | "hangout" | "preorder";
-type ArrivalDayMode = "today" | "tomorrow" | "custom";
+type MenuCategory = 'All' | 'Signature Coffee' | 'Manual Brew' | 'Non-Coffee' | 'Light Bites';
+type VisitIntent = 'wfc' | 'hangout' | 'preorder';
+type ArrivalDayMode = 'today' | 'tomorrow' | 'custom';
 
 interface MenuItem {
   id: string;
   name: string;
-  category: Exclude<MenuCategory, "All">;
+  category: Exclude<MenuCategory, 'All'>;
   price: number;
   priceLabel: string;
   description: string;
   notes: string[];
-  temperature: "Iced" | "Hot" | "Hot / Iced";
+  temperature: 'Iced' | 'Hot' | 'Hot / Iced';
 }
 
 interface HighlightPillar {
@@ -65,221 +60,209 @@ interface HighlightPillar {
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
 
 const MANCAFE_INFO = {
-  brandName: "ManCafe.",
-  legalName: "CV. Mandiri Kopi & Man Cafe",
-  address:
-    "Jl. Alumunium I No.25, Tj. Mulia, Kec. Medan Deli, Kota Medan, Sumatera Utara 20241",
-  shortAddress: "Jl. Alumunium I No.25, Medan Deli",
+  brandName: 'ManCafe.',
+  legalName: 'CV. Mandiri Kopi & Man Cafe',
+  address: 'Jl. Alumunium I No.25, Tj. Mulia, Kec. Medan Deli, Kota Medan, Sumatera Utara 20241',
+  shortAddress: 'Jl. Alumunium I No.25, Medan Deli',
   coordinates: {
     lat: 3.6395948,
     lng: 98.6771897,
-    label: "3.6395948, 98.6771897",
+    label: '3.6395948, 98.6771897',
   },
-  plusCode: "JMQH+R6 Medan Deli",
-  phoneDisplay: "+62 821-6654-2604",
-  whatsappNumber: "6282166542604",
-  website: "mancafe.id",
-  openingHours: "Daily: 09:00 AM – 11:00 PM WIB",
-  googleMapsUrl: "https://maps.app.goo.gl/CE6XzXtvDt6RYuMM9",
+  plusCode: 'JMQH+R6 Medan Deli',
+  phoneDisplay: '+62 821-6654-2604',
+  whatsappNumber: '6282166542604',
+  website: 'mancafe.id',
+  openingHours: 'Daily: 09:00 AM – 11:00 PM WIB',
+  googleMapsUrl: 'https://maps.app.goo.gl/CE6XzXtvDt6RYuMM9',
   socials: {
-    instagram: "@mancafe.indonesia",
-    instagramUrl: "https://www.instagram.com/mancafe.indonesia/",
-    facebook: "mandiri.kopi.9",
-    facebookUrl: "https://www.facebook.com/mandiri.kopi.9",
-    gmail: "mandirikupi@gmail.com",
+    instagram: '@mancafe.indonesia',
+    instagramUrl: 'https://www.instagram.com/mancafe.indonesia/',
+    facebook: 'mandiri.kopi.9',
+    facebookUrl: 'https://www.facebook.com/mandiri.kopi.9',
+    gmail: 'mandirikupi@gmail.com',
   },
 };
 
+// Wider architectural coffee bar framing so mobile portrait screens don't look overly zoomed
 const HERO_IMAGE =
-  "https://img.magnific.com/free-photo/closeup-coffee-machine_53876-42967.jpg?semt=ais_hybrid&w=740&q=80";
+  'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1800&q=85';
 
 const HERO_FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1800&q=85";
+  'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1800&q=85';
 
 const HIGHLIGHT_PILLARS: HighlightPillar[] = [
   {
-    id: "work-study-friendly",
-    number: "01",
-    title: "Work & Study Friendly",
-    subtitle: "Productive & Connected",
+    id: 'work-study-friendly',
+    number: '01',
+    title: 'Work & Study Friendly',
+    subtitle: 'Productive & Connected',
     description:
-      "Spacious tables with fast Wi-Fi, easy-to-reach power outlets, and cool air conditioning—made for comfortable laptop work, studying, or casual meetings.",
+      'Spacious tables with fast Wi-Fi, easy-to-reach power outlets, and cool air conditioning—made for comfortable laptop work, studying, or casual meetings.',
     morningAtmosphere:
-      "Natural morning light and a calm atmosphere—great for getting work done over your first cup of coffee.",
+      'Natural morning light and a calm atmosphere—great for getting work done over your first cup of coffee.',
     eveningAtmosphere:
-      "Soft, warm pendant lighting keeps you focused through the evening without straining your eyes.",
-    metaBadge: "Wi-Fi & Power Outlets",
-    amenities: [
-      "Stable Wi-Fi",
-      "Accessible Power Outlets",
-      "Cool Air Conditioning",
-    ],
+      'Soft, warm pendant lighting keeps you focused through the evening without straining your eyes.',
+    metaBadge: 'Wi-Fi & Power Outlets',
+    amenities: ['Stable Wi-Fi', 'Accessible Power Outlets', 'Cool Air Conditioning'],
     morningImageUrl:
-      "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1000&q=85",
+      'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1000&q=85',
     eveningImageUrl:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=85",
+      'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=85',
   },
   {
-    id: "open-till-late",
-    number: "02",
-    title: "Open Till Late",
-    subtitle: "09:00 AM – 11:00 PM WIB",
+    id: 'open-till-late',
+    number: '02',
+    title: 'Open Till Late',
+    subtitle: '09:00 AM – 11:00 PM WIB',
     description:
-      "Whether you stop by for a quick morning espresso or hang out with friends after work, we are open daily from 9:00 AM to 11:00 PM so you never feel rushed.",
+      'Whether you stop by for a quick morning espresso or hang out with friends after work, we are open daily from 9:00 AM to 11:00 PM so you never feel rushed.',
     morningAtmosphere:
-      "Start your day at an easy pace from 9:00 AM with freshly brewed coffee and light breakfast bites.",
+      'Start your day at an easy pace from 9:00 AM with freshly brewed coffee and light breakfast bites.',
     eveningAtmosphere:
-      "Cozy evening lights create a relaxed space to unwind and catch up with friends until 11:00 PM.",
-    metaBadge: "14 Hours Daily",
-    amenities: [
-      "Open Daily 9 AM – 11 PM",
-      "Unhurried Seating",
-      "Dine-In & Takeaway",
-    ],
+      'Cozy evening lights create a relaxed space to unwind and catch up with friends until 11:00 PM.',
+    metaBadge: '14 Hours Daily',
+    amenities: ['Open Daily 9 AM – 11 PM', 'Unhurried Seating', 'Dine-In & Takeaway'],
     morningImageUrl:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=85",
+      'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=85',
     eveningImageUrl:
-      "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1000&q=85",
+      'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1000&q=85',
   },
   {
-    id: "easy-access-parking",
-    number: "03",
-    title: "Easy Access & Parking",
-    subtitle: "Strategic Medan Deli Spot",
+    id: 'easy-access-parking',
+    number: '03',
+    title: 'Easy Access & Parking',
+    subtitle: 'Strategic Medan Deli Spot',
     description:
-      "Located right on Jl. Alumunium I in Tanjung Mulia, Medan Deli, with direct main-road access and convenient parking for both motorcycles and cars.",
+      'Located right on Jl. Alumunium I in Tanjung Mulia, Medan Deli, with direct main-road access and convenient parking for both motorcycles and cars.',
     morningAtmosphere:
-      "Convenient roadside access on Jl. Alumunium I makes morning coffee runs and breakfast stops effortless.",
+      'Convenient roadside access on Jl. Alumunium I makes morning coffee runs and breakfast stops effortless.',
     eveningAtmosphere:
-      "A well-lit storefront and easy parking make evening meetups in Medan Deli simple and stress-free.",
-    metaBadge: "Jl. Alumunium I, Medan Deli",
-    amenities: [
-      "Easy Roadside Access",
-      "Convenient Parking",
-      "Central Medan Deli",
-    ],
+      'A well-lit storefront and easy parking make evening meetups in Medan Deli simple and stress-free.',
+    metaBadge: 'Jl. Alumunium I, Medan Deli',
+    amenities: ['Easy Roadside Access', 'Convenient Parking', 'Central Medan Deli'],
     morningImageUrl:
-      "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=1000&q=85",
+      'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=1000&q=85',
     eveningImageUrl:
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85",
+      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85',
   },
 ];
 
 const MENU_ITEMS: MenuItem[] = [
   {
-    id: "mandiri-palm-latte",
-    name: "ManCafe Palm Sugar Signature",
-    category: "Signature Coffee",
+    id: 'mandiri-palm-latte',
+    name: 'ManCafe Palm Sugar Signature',
+    category: 'Signature Coffee',
     price: 28000,
-    priceLabel: "IDR 28K",
+    priceLabel: 'IDR 28K',
     description:
-      "Double shot of Sumatran Arabica house-blend with chilled fresh milk and aromatic organic palm sugar reduction.",
-    notes: ["Caramel Palm Sugar", "Creamy", "Low Acidity"],
-    temperature: "Iced",
+      'Double shot of Sumatran Arabica house-blend with chilled fresh milk and aromatic organic palm sugar reduction.',
+    notes: ['Caramel Palm Sugar', 'Creamy', 'Low Acidity'],
+    temperature: 'Iced',
   },
   {
-    id: "white-bar-cortado",
-    name: "White Bar Piccolo / Cortado",
-    category: "Signature Coffee",
+    id: 'white-bar-cortado',
+    name: 'White Bar Piccolo / Cortado',
+    category: 'Signature Coffee',
     price: 26000,
-    priceLabel: "IDR 26K",
+    priceLabel: 'IDR 26K',
     description:
-      "A balanced ratio of rich ristretto and velvety steamed milk, highlighting dark chocolate and roasted hazelnut notes.",
-    notes: ["Dark Chocolate", "Roasted Hazelnut", "Silky"],
-    temperature: "Hot",
+      'A balanced ratio of rich ristretto and velvety steamed milk, highlighting dark chocolate and roasted hazelnut notes.',
+    notes: ['Dark Chocolate', 'Roasted Hazelnut', 'Silky'],
+    temperature: 'Hot',
   },
   {
-    id: "sumatra-v60",
-    name: "Manual Brew V60 — Karo / Gayo",
-    category: "Manual Brew",
+    id: 'sumatra-v60',
+    name: 'Manual Brew V60 — Karo / Gayo',
+    category: 'Manual Brew',
     price: 32000,
-    priceLabel: "IDR 32K",
+    priceLabel: 'IDR 32K',
     description:
-      "Hand-poured per cup to extract bright tropical fruit clarity, subtle spice, and a clean, sweet finish.",
-    notes: ["Citrus Peel", "Brown Sugar", "Clean Finish"],
-    temperature: "Hot / Iced",
+      'Hand-poured per cup to extract bright tropical fruit clarity, subtle spice, and a clean, sweet finish.',
+    notes: ['Citrus Peel', 'Brown Sugar', 'Clean Finish'],
+    temperature: 'Hot / Iced',
   },
   {
-    id: "japanese-iced-coffee",
-    name: "Japanese Iced Pour-Over",
-    category: "Manual Brew",
+    id: 'japanese-iced-coffee',
+    name: 'Japanese Iced Pour-Over',
+    category: 'Manual Brew',
     price: 34000,
-    priceLabel: "IDR 34K",
+    priceLabel: 'IDR 34K',
     description:
-      "Hot extraction brewed directly over crystal ice to lock in delicate floral aromatics without lingering bitterness.",
-    notes: ["Floral", "Berry", "Crisp & Bright"],
-    temperature: "Iced",
+      'Hot extraction brewed directly over crystal ice to lock in delicate floral aromatics without lingering bitterness.',
+    notes: ['Floral', 'Berry', 'Crisp & Bright'],
+    temperature: 'Iced',
   },
   {
-    id: "ceremonial-matcha",
-    name: "Uji Matcha Oat Latte",
-    category: "Non-Coffee",
+    id: 'ceremonial-matcha',
+    name: 'Uji Matcha Oat Latte',
+    category: 'Non-Coffee',
     price: 33000,
-    priceLabel: "IDR 33K",
+    priceLabel: 'IDR 33K',
     description:
-      "Ceremonial-grade Uji matcha whisked by hand with a bamboo chasen and folded into creamy oat milk.",
-    notes: ["Umami", "Creamy", "Earthy Sweet"],
-    temperature: "Hot / Iced",
+      'Ceremonial-grade Uji matcha whisked by hand with a bamboo chasen and folded into creamy oat milk.',
+    notes: ['Umami', 'Creamy', 'Earthy Sweet'],
+    temperature: 'Hot / Iced',
   },
   {
-    id: "cascara-spiced-tonic",
-    name: "Cascara & Lemon Herb Cooler",
-    category: "Non-Coffee",
+    id: 'cascara-spiced-tonic',
+    name: 'Cascara & Lemon Herb Cooler',
+    category: 'Non-Coffee',
     price: 27000,
-    priceLabel: "IDR 27K",
+    priceLabel: 'IDR 27K',
     description:
-      "Sun-dried coffee cherry husk infusion balanced with fresh-squeezed lemon and crisp sparkling water.",
-    notes: ["Tamarind", "Zesty Lemon", "Sparkling"],
-    temperature: "Iced",
+      'Sun-dried coffee cherry husk infusion balanced with fresh-squeezed lemon and crisp sparkling water.',
+    notes: ['Tamarind', 'Zesty Lemon', 'Sparkling'],
+    temperature: 'Iced',
   },
   {
-    id: "butter-croissant-kaya",
-    name: "Warm Croissant & Medan Kaya",
-    category: "Light Bites",
+    id: 'butter-croissant-kaya',
+    name: 'Warm Croissant & Medan Kaya',
+    category: 'Light Bites',
     price: 29000,
-    priceLabel: "IDR 29K",
+    priceLabel: 'IDR 29K',
     description:
-      "Flaky, layered butter croissant baked warm to order and served with house-made pandan coconut jam.",
-    notes: ["Flaky Butter", "Pandan Kaya", "Warm"],
-    temperature: "Hot",
+      'Flaky, layered butter croissant baked warm to order and served with house-made pandan coconut jam.',
+    notes: ['Flaky Butter', 'Pandan Kaya', 'Warm'],
+    temperature: 'Hot',
   },
   {
-    id: "truffle-cassava-fries",
-    name: "Garlic Cassava & Roa Chili",
-    category: "Light Bites",
+    id: 'truffle-cassava-fries',
+    name: 'Garlic Cassava & Roa Chili',
+    category: 'Light Bites',
     price: 25000,
-    priceLabel: "IDR 25K",
+    priceLabel: 'IDR 25K',
     description:
-      "Tender-inside, crisp-outside golden cassava seasoned with aromatic garlic and served with smoky chili dip.",
-    notes: ["Savory Garlic", "Crispy Outside", "Sharing"],
-    temperature: "Hot",
+      'Tender-inside, crisp-outside golden cassava seasoned with aromatic garlic and served with smoky chili dip.',
+    notes: ['Savory Garlic', 'Crispy Outside', 'Sharing'],
+    temperature: 'Hot',
   },
 ];
 
 const CATEGORIES: MenuCategory[] = [
-  "All",
-  "Signature Coffee",
-  "Manual Brew",
-  "Non-Coffee",
-  "Light Bites",
+  'All',
+  'Signature Coffee',
+  'Manual Brew',
+  'Non-Coffee',
+  'Light Bites',
 ];
 
-const GUEST_OPTIONS = ["1 Guest", "2 Guests", "3 – 4 Guests", "5+ Guests"];
+const GUEST_OPTIONS = ['1 Guest', '2 Guests', '3 – 4 Guests', '5+ Guests'];
 
-const QUICK_CLOCK_SLOTS = ["11:00", "15:00", "19:30", "21:00"];
+const QUICK_CLOCK_SLOTS = ['11:00', '15:00', '19:30', '21:00'];
 
 function getTodayIsoDate(): string {
   const now = new Date();
   const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
 function getPlus30MinsClock(): string {
   const target = new Date(Date.now() + 30 * 60 * 1000);
-  const hours = String(target.getHours()).padStart(2, "0");
-  const minutes = String(target.getMinutes()).padStart(2, "0");
+  const hours = String(target.getHours()).padStart(2, '0');
+  const minutes = String(target.getMinutes()).padStart(2, '0');
   return `${hours}:${minutes}`;
 }
 
@@ -289,31 +272,29 @@ function getPlus30MinsClock(): string {
 
 function SplitWords({
   text,
-  className = "",
-  as: Tag = "span",
+  className = '',
+  as: Tag = 'span',
   triggerOnScroll = true,
 }: {
   text: string;
   className?: string;
-  as?: "h1" | "h2" | "h3" | "span";
+  as?: 'h1' | 'h2' | 'h3' | 'span';
   triggerOnScroll?: boolean;
 }) {
   const containerRef = useRef<HTMLHeadingElement>(null);
-  const words = useMemo(() => text.split(" "), [text]);
+  const words = useMemo(() => text.split(' '), [text]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     let ctx: gsap.Context | undefined;
     try {
       ctx = gsap.context(() => {
-        const wordEls = el.querySelectorAll(".gsap-word-inner");
+        const wordEls = el.querySelectorAll('.gsap-word-inner');
         if (wordEls.length === 0) return;
 
         gsap.fromTo(
@@ -329,19 +310,19 @@ function SplitWords({
             rotateX: 0,
             duration: 0.78,
             stagger: 0.055,
-            ease: "power3.out",
+            ease: 'power3.out',
             ...(triggerOnScroll
               ? {
                   scrollTrigger: {
                     trigger: el,
-                    start: "top 88%",
+                    start: 'top 88%',
                     once: true,
                   },
                 }
               : {
                   delay: 0.12,
                 }),
-          },
+          }
         );
       }, el);
     } catch {
@@ -373,11 +354,7 @@ function SplitWords({
 // 3. CUSTOM SVG ICONS & SAFE IMAGE COMPONENT
 // ============================================================================
 
-function InstagramIcon({
-  className = "w-[0.95rem] h-[0.95rem]",
-}: {
-  className?: string;
-}) {
+function InstagramIcon({ className = 'w-[0.95rem] h-[0.95rem]' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -396,11 +373,7 @@ function InstagramIcon({
   );
 }
 
-function FacebookIcon({
-  className = "w-[0.95rem] h-[0.95rem]",
-}: {
-  className?: string;
-}) {
+function FacebookIcon({ className = 'w-[0.95rem] h-[0.95rem]' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -418,8 +391,8 @@ function FacebookIcon({
 }
 
 function ManCafeLogo({
-  className = "w-[2.25rem] h-[2.25rem]",
-  clipId = "mancafe-logo-clip",
+  className = 'w-[2.25rem] h-[2.25rem]',
+  clipId = 'mancafe-logo-clip',
 }: {
   className?: string;
   clipId?: string;
@@ -458,7 +431,7 @@ function SafeImage({
   src,
   fallbackSrc,
   alt,
-  className = "",
+  className = '',
 }: {
   src: string;
   fallbackSrc?: string;
@@ -488,9 +461,7 @@ function SafeImage({
         role="img"
         aria-label={alt}
       >
-        <span className="font-serif italic text-[1.25rem] text-[#C68B59]">
-          ManCafe.
-        </span>
+        <span className="font-serif italic text-[1.25rem] text-[#C68B59]">ManCafe.</span>
         <span className="mt-[0.25rem] text-[0.6875rem] tracking-[0.2em] uppercase text-[#D6C8B4]/70">
           Medan Deli • North Sumatra
         </span>
@@ -516,42 +487,38 @@ function SafeImage({
 export function App() {
   const [scrolled, setScrolled] = useState(false);
   const [selectedPillarId, setSelectedPillarId] = useState<string>(
-    HIGHLIGHT_PILLARS[0].id,
+    HIGHLIGHT_PILLARS[0].id
   );
-  const [lightingMood, setLightingMood] = useState<"morning" | "evening">(
-    "morning",
-  );
-  const [baseMood, setBaseMood] = useState<"morning" | "evening">("morning");
+  const [lightingMood, setLightingMood] = useState<'morning' | 'evening'>('morning');
+  const [baseMood, setBaseMood] = useState<'morning' | 'evening'>('morning');
   const [moodTransitionKey, setMoodTransitionKey] = useState(0);
 
-  const [activeCategory, setActiveCategory] = useState<MenuCategory>("All");
+  const [activeCategory, setActiveCategory] = useState<MenuCategory>('All');
   const [selectedIds, setSelectedIds] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
-  const [intent, setIntent] = useState<VisitIntent>("wfc");
-  const [guestName, setGuestName] = useState("");
-  const [guestCount, setGuestCount] = useState("2 Guests");
+  const [intent, setIntent] = useState<VisitIntent>('wfc');
+  const [guestName, setGuestName] = useState('');
+  const [guestCount, setGuestCount] = useState('2 Guests');
 
   // Flexible Arrival Day & Custom Clock State
-  const [arrivalDayMode, setArrivalDayMode] = useState<ArrivalDayMode>("today");
+  const [arrivalDayMode, setArrivalDayMode] = useState<ArrivalDayMode>('today');
   const [customDate, setCustomDate] = useState<string>(() => getTodayIsoDate());
-  const [arrivalClock, setArrivalClock] = useState<string>("16:00");
+  const [arrivalClock, setArrivalClock] = useState<string>('16:00');
 
   const lenisRef = useRef<Lenis | null>(null);
   const heroBgRef = useRef<HTMLDivElement>(null);
 
-  // Switch Day / Night with Center Radial Expanding Circle behind content
-  const handleMoodSwitch = (nextMood: "morning" | "evening") => {
+  // Switch Day / Night with a pinpoint 0px expanding circle behind content
+  const handleMoodSwitch = (nextMood: 'morning' | 'evening') => {
     if (nextMood === lightingMood) return;
     setBaseMood(lightingMood);
     setLightingMood(nextMood);
     setMoodTransitionKey((prev) => prev + 1);
   };
 
-  // Initialize Lenis Smooth Scroll + GSAP ScrollTrigger sync
+  // Initialize Lenis Smooth Scroll + Gentle Desktop Parallax
   useEffect(() => {
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     const lenis = new Lenis({
@@ -561,7 +528,7 @@ export function App() {
     });
     lenisRef.current = lenis;
 
-    lenis.on("scroll", ScrollTrigger.update);
+    lenis.on('scroll', ScrollTrigger.update);
 
     let rafId = 0;
     const raf = (time: number) => {
@@ -573,14 +540,14 @@ export function App() {
     let ctx: gsap.Context | undefined;
     try {
       ctx = gsap.context(() => {
-        if (heroBgRef.current) {
+        if (heroBgRef.current && window.innerWidth >= 768) {
           gsap.to(heroBgRef.current, {
-            yPercent: 12,
-            ease: "none",
+            yPercent: 6,
+            ease: 'none',
             scrollTrigger: {
-              trigger: "#home",
-              start: "top top",
-              end: "bottom top",
+              trigger: '#home',
+              start: 'top top',
+              end: 'bottom top',
               scrub: true,
             },
           });
@@ -600,32 +567,28 @@ export function App() {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 32);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    targetId: string,
-  ) => {
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
     const targetEl = document.querySelector(targetId);
     if (!targetEl) return;
     e.preventDefault();
     if (lenisRef.current) {
       lenisRef.current.scrollTo(targetEl as HTMLElement, { offset: -88 });
     } else {
-      targetEl.scrollIntoView({ behavior: "smooth" });
+      targetEl.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
-  const isEvening = lightingMood === "evening";
+  const isEvening = lightingMood === 'evening';
 
   const activePillar =
-    HIGHLIGHT_PILLARS.find((p) => p.id === selectedPillarId) ??
-    HIGHLIGHT_PILLARS[0];
+    HIGHLIGHT_PILLARS.find((p) => p.id === selectedPillarId) ?? HIGHLIGHT_PILLARS[0];
 
   const filteredMenu = useMemo(() => {
-    if (activeCategory === "All") return MENU_ITEMS;
+    if (activeCategory === 'All') return MENU_ITEMS;
     return MENU_ITEMS.filter((item) => item.category === activeCategory);
   }, [activeCategory]);
 
@@ -641,45 +604,45 @@ export function App() {
 
   const totalSelectedCount = useMemo(
     () => orderItems.reduce((acc, cur) => acc + cur.quantity, 0),
-    [orderItems],
+    [orderItems]
   );
 
   const totalEstimate = useMemo(
     () =>
       orderItems.reduce(
         (sum, entry) => sum + entry.item.price * entry.quantity,
-        0,
+        0
       ),
-    [orderItems],
+    [orderItems]
   );
 
   const formattedArrivalDisplay = useMemo(() => {
-    let dayLabel = "Today";
-    if (arrivalDayMode === "tomorrow") {
-      dayLabel = "Tomorrow";
-    } else if (arrivalDayMode === "custom" && customDate) {
+    let dayLabel = 'Today';
+    if (arrivalDayMode === 'tomorrow') {
+      dayLabel = 'Tomorrow';
+    } else if (arrivalDayMode === 'custom' && customDate) {
       const parsed = new Date(`${customDate}T00:00:00`);
       if (!Number.isNaN(parsed.getTime())) {
-        dayLabel = parsed.toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
+        dayLabel = parsed.toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
         });
       }
     }
-    const cleanClock = arrivalClock.trim() || "16:00";
+    const cleanClock = arrivalClock.trim() || '16:00';
     return `${dayLabel}, ${cleanClock} WIB`;
   }, [arrivalDayMode, customDate, arrivalClock]);
 
   const formattedWhatsappMessage = useMemo(() => {
     const trimmedName = guestName.trim();
-    const guestLabel = trimmedName.length > 0 ? trimmedName : "ManCafe Guest";
+    const guestLabel = trimmedName.length > 0 ? trimmedName : 'ManCafe Guest';
     const intentLabel =
-      intent === "wfc"
-        ? "WFC / Work Table Reservation"
-        : intent === "hangout"
-          ? "Casual Table Reservation"
-          : "Pickup Pre-Order";
+      intent === 'wfc'
+        ? 'WFC / Work Table Reservation'
+        : intent === 'hangout'
+        ? 'Casual Table Reservation'
+        : 'Pickup Pre-Order';
 
     const lines = [
       `Hello *ManCafe Medan* 👋`,
@@ -694,22 +657,15 @@ export function App() {
       orderItems.forEach(({ item, quantity }) => {
         lines.push(`- ${item.name} (${quantity}x)`);
       });
-      lines.push(`Est. Total: IDR ${totalEstimate.toLocaleString("en-US")}`);
+      lines.push(`Est. Total: IDR ${totalEstimate.toLocaleString('en-US')}`);
     }
 
     lines.push(``, `Please confirm availability. Thank you!`);
-    return lines.join("\n");
-  }, [
-    guestName,
-    intent,
-    guestCount,
-    formattedArrivalDisplay,
-    orderItems,
-    totalEstimate,
-  ]);
+    return lines.join('\n');
+  }, [guestName, intent, guestCount, formattedArrivalDisplay, orderItems, totalEstimate]);
 
   const whatsappUrl = `https://wa.me/${MANCAFE_INFO.whatsappNumber}?text=${encodeURIComponent(
-    formattedWhatsappMessage,
+    formattedWhatsappMessage
   )}`;
 
   const handleToggleItem = (item: MenuItem) => {
@@ -754,14 +710,14 @@ export function App() {
       <header
         className={`sticky top-0 z-50 w-[100vw] transition-all duration-300 border-b ${
           scrolled
-            ? "bg-[#120E0B]/95 backdrop-blur-md border-white/10"
-            : "bg-[#120E0B]/85 backdrop-blur-sm border-white/5"
+            ? 'bg-[#120E0B]/95 backdrop-blur-md border-white/10'
+            : 'bg-[#120E0B]/85 backdrop-blur-sm border-white/5'
         }`}
       >
         <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto h-[4.75rem] sm:h-[5rem] flex items-center justify-between gap-[1rem]">
           <a
             href="#home"
-            onClick={(e) => scrollToSection(e, "#home")}
+            onClick={(e) => scrollToSection(e, '#home')}
             className="inline-flex items-center gap-[0.65rem] sm:gap-[0.75rem] group shrink-0"
           >
             <ManCafeLogo
@@ -777,28 +733,28 @@ export function App() {
           <nav className="hidden md:flex items-center gap-[2.5rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] text-[#EAE1D3]/80">
             <a
               href="#home"
-              onClick={(e) => scrollToSection(e, "#home")}
+              onClick={(e) => scrollToSection(e, '#home')}
               className="hover:text-[#DFA978] transition-colors"
             >
               Home
             </a>
             <a
               href="#highlights"
-              onClick={(e) => scrollToSection(e, "#highlights")}
+              onClick={(e) => scrollToSection(e, '#highlights')}
               className="hover:text-[#DFA978] transition-colors"
             >
               Highlights
             </a>
             <a
               href="#menu"
-              onClick={(e) => scrollToSection(e, "#menu")}
+              onClick={(e) => scrollToSection(e, '#menu')}
               className="hover:text-[#DFA978] transition-colors"
             >
               Menu
             </a>
             <a
               href="#visit"
-              onClick={(e) => scrollToSection(e, "#visit")}
+              onClick={(e) => scrollToSection(e, '#visit')}
               className="hover:text-[#DFA978] transition-colors"
             >
               Visit
@@ -807,7 +763,7 @@ export function App() {
 
           <motion.a
             href="#visit"
-            onClick={(e) => scrollToSection(e, "#visit")}
+            onClick={(e) => scrollToSection(e, '#visit')}
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.97 }}
             className="inline-flex items-center justify-center gap-[0.5rem] bg-[#9E5A36] hover:bg-[#B56A42] text-[#FAF7F2] px-[1rem] sm:px-[1.25rem] py-[0.65rem] sm:py-[0.75rem] min-h-[2.625rem] text-[0.6875rem] sm:text-[0.75rem] font-medium uppercase tracking-[0.15em] rounded-[2px] transition-colors shrink-0"
@@ -815,7 +771,7 @@ export function App() {
             <span>
               {totalSelectedCount > 0
                 ? `Order (${totalSelectedCount})`
-                : "Reserve Table"}
+                : 'Reserve Table'}
             </span>
           </motion.a>
         </div>
@@ -828,28 +784,28 @@ export function App() {
           <div className="w-[92%] mx-auto py-[0.55rem] flex items-center justify-between gap-[0.5rem] text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#EAE1D3]/80">
             <a
               href="#home"
-              onClick={(e) => scrollToSection(e, "#home")}
+              onClick={(e) => scrollToSection(e, '#home')}
               className="py-[0.25rem] hover:text-[#DFA978] transition-colors"
             >
               Home
             </a>
             <a
               href="#highlights"
-              onClick={(e) => scrollToSection(e, "#highlights")}
+              onClick={(e) => scrollToSection(e, '#highlights')}
               className="py-[0.25rem] hover:text-[#DFA978] transition-colors"
             >
               Highlights
             </a>
             <a
               href="#menu"
-              onClick={(e) => scrollToSection(e, "#menu")}
+              onClick={(e) => scrollToSection(e, '#menu')}
               className="py-[0.25rem] hover:text-[#DFA978] transition-colors"
             >
               Menu
             </a>
             <a
               href="#visit"
-              onClick={(e) => scrollToSection(e, "#visit")}
+              onClick={(e) => scrollToSection(e, '#visit')}
               className="py-[0.25rem] text-[#DFA978] font-medium"
             >
               Visit &amp; Map
@@ -859,33 +815,33 @@ export function App() {
       </header>
 
       <main className="w-full">
-        {/* ==================== 1. FULL-SCREEN HERO ==================== */}
+        {/* ==================== 1. FULL-SCREEN HERO (UN-ZOOMED MOBILE FRAMING) ==================== */}
         <section
           id="home"
-          className="relative w-[100vw] min-h-[86svh] sm:min-h-[88vh] flex items-center overflow-hidden bg-[#120E0B]"
+          className="relative w-[100vw] min-h-[78svh] sm:min-h-[88vh] flex items-center overflow-hidden bg-[#120E0B]"
         >
           <div
             ref={heroBgRef}
-            className="absolute inset-0 -top-[2.5rem] -bottom-[2.5rem] w-full"
+            className="absolute inset-0 md:-top-[1.5rem] md:-bottom-[1.5rem] w-full"
           >
             <SafeImage
               src={HERO_IMAGE}
               fallbackSrc={HERO_FALLBACK_IMAGE}
-              alt="Espresso machine and fresh coffee extraction at ManCafe"
-              className="w-full h-full object-cover object-center scale-105"
+              alt="Warm coffee bar and freshly brewed coffee at ManCafe Medan"
+              className="w-full h-full object-cover object-[68%_center] sm:object-center scale-100 md:scale-[1.03]"
             />
           </div>
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#120E0B] via-[#120E0B]/88 to-[#120E0B]/35"
+            className="absolute inset-0 bg-gradient-to-r from-[#120E0B] via-[#120E0B]/88 to-[#120E0B]/40"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#120E0B] via-transparent to-[#120E0B]/40"
+            className="absolute inset-0 bg-gradient-to-t from-[#120E0B] via-transparent to-[#120E0B]/45"
           />
 
-          <div className="relative z-10 w-[92%] sm:w-[90%] max-w-[72rem] mx-auto py-[4.5rem] sm:py-[6rem]">
+          <div className="relative z-10 w-[92%] sm:w-[90%] max-w-[72rem] mx-auto py-[4rem] sm:py-[6rem]">
             <div className="w-full max-w-[36rem]">
               <motion.p
                 initial={{ opacity: 0, y: 12 }}
@@ -906,31 +862,22 @@ export function App() {
               <motion.p
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.8,
-                  delay: 0.35,
-                  ease: EASE_EDITORIAL,
-                }}
+                transition={{ duration: 0.8, delay: 0.35, ease: EASE_EDITORIAL }}
                 className="mt-[1.35rem] text-[1rem] sm:text-[1.125rem] text-[#EAE1D3]/85 leading-relaxed font-light w-full max-w-[32rem]"
               >
                 A welcoming neighborhood coffee house in Medan Deli—crafted for
-                unhurried brews, focused laptop sessions, or late-evening
-                catch-ups.
+                unhurried brews, focused laptop sessions, or late-evening catch-ups.
               </motion.p>
 
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.8,
-                  delay: 0.45,
-                  ease: EASE_EDITORIAL,
-                }}
+                transition={{ duration: 0.8, delay: 0.45, ease: EASE_EDITORIAL }}
                 className="mt-[2.25rem] flex flex-col sm:flex-row items-stretch sm:items-center gap-[0.875rem] sm:gap-[1rem] w-full sm:w-auto"
               >
                 <motion.a
                   href="#visit"
-                  onClick={(e) => scrollToSection(e, "#visit")}
+                  onClick={(e) => scrollToSection(e, '#visit')}
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.98 }}
                   className="w-full sm:w-auto inline-flex items-center justify-center bg-[#9E5A36] hover:bg-[#B56A42] text-[#FAF7F2] px-[1.75rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] rounded-[2px] transition-colors"
@@ -940,7 +887,7 @@ export function App() {
 
                 <motion.a
                   href="#highlights"
-                  onClick={(e) => scrollToSection(e, "#highlights")}
+                  onClick={(e) => scrollToSection(e, '#highlights')}
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.98 }}
                   className="w-full sm:w-auto inline-flex items-center justify-center bg-[#FAF7F2] hover:bg-[#EAE1D3] text-[#120E0B] px-[1.75rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] rounded-[2px] transition-colors"
@@ -952,27 +899,30 @@ export function App() {
           </div>
         </section>
 
-        {/* ==================== 2. RADIAL CIRCLE EXPANSION DAY / NIGHT SHOWCASE ==================== */}
+        {/* ==================== 2. SMOOTH PINPOINT-TO-FULL RADIAL CIRCLE DAY / NIGHT SHOWCASE ==================== */}
         <section
           id="highlights"
           className={`relative overflow-hidden w-[100vw] py-[4.5rem] sm:py-[6rem] lg:py-[8rem] ${
-            baseMood === "evening" ? "bg-[#17120E]" : "bg-[#FAF7F2]"
-          } ${isEvening ? "text-[#F6F1E9]" : "text-[#1C1613]"}`}
+            baseMood === 'evening' ? 'bg-[#17120E]' : 'bg-[#FAF7F2]'
+          } ${isEvening ? 'text-[#F6F1E9]' : 'text-[#1C1613]'}`}
         >
-          {/* Expanding Center Circle Layer (Behind Text & Images) */}
+          {/* Pinpoint (0px) -> Smoothly Expanding Center Circle Behind Content */}
           <motion.div
             key={moodTransitionKey}
             aria-hidden="true"
             initial={
               moodTransitionKey === 0
-                ? { clipPath: "circle(150% at 50% 50%)" }
-                : { clipPath: "circle(0% at 50% 50%)" }
+                ? { clipPath: 'circle(75% at 50% 50%)' }
+                : { clipPath: 'circle(0px at 50% 50%)' }
             }
-            animate={{ clipPath: "circle(150% at 50% 50%)" }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            animate={{ clipPath: 'circle(75% at 50% 50%)' }}
+            transition={{
+              duration: 1.35,
+              ease: [0.35, 0, 0.2, 1],
+            }}
             onAnimationComplete={() => setBaseMood(lightingMood)}
-            className={`pointer-events-none absolute inset-0 z-0 ${
-              isEvening ? "bg-[#17120E]" : "bg-[#FAF7F2]"
+            className={`pointer-events-none absolute inset-0 z-0 will-change-[clip-path] ${
+              isEvening ? 'bg-[#17120E]' : 'bg-[#FAF7F2]'
             }`}
           />
 
@@ -982,14 +932,14 @@ export function App() {
                 <SplitWords
                   as="h2"
                   text="Built around comfort, convenience, and unhurried stays."
-                  className={`mt-0 font-serif text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.12] transition-colors duration-500 ${
-                    isEvening ? "text-[#FAF7F2]" : "text-[#1C1613]"
+                  className={`mt-0 font-serif text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.12] transition-colors duration-700 ease-out ${
+                    isEvening ? 'text-[#FAF7F2]' : 'text-[#1C1613]'
                   }`}
                 />
 
                 <div
-                  className={`mt-[1.5rem] w-[4rem] h-[2px] transition-colors duration-500 ${
-                    isEvening ? "bg-[#DFA978]" : "bg-[#1C1613]"
+                  className={`mt-[1.5rem] w-[4rem] h-[2px] transition-colors duration-700 ease-out ${
+                    isEvening ? 'bg-[#DFA978]' : 'bg-[#1C1613]'
                   }`}
                 />
               </div>
@@ -997,29 +947,29 @@ export function App() {
               {/* Day / Night Mode Switcher */}
               <div className="flex flex-col sm:items-end gap-[0.625rem] w-full sm:w-auto">
                 <span
-                  className={`text-[0.75rem] font-mono tracking-wide transition-colors duration-500 ${
-                    isEvening ? "text-[#D6C8B4]/70" : "text-[#1C1613]/65"
+                  className={`text-[0.75rem] font-mono tracking-wide transition-colors duration-700 ease-out ${
+                    isEvening ? 'text-[#D6C8B4]/70' : 'text-[#1C1613]/65'
                   }`}
                 >
                   {isEvening
-                    ? "05:00 PM – 11:00 PM • Warm Pendant Glow"
-                    : "09:00 AM – 04:00 PM • Natural Daylight"}
+                    ? '05:00 PM – 11:00 PM • Warm Pendant Glow'
+                    : '09:00 AM – 04:00 PM • Natural Daylight'}
                 </span>
 
                 <div
-                  className={`grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-[0.25rem] rounded-[2px] border transition-colors duration-500 ${
+                  className={`grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-[0.25rem] rounded-[2px] border transition-colors duration-700 ease-out ${
                     isEvening
-                      ? "border-white/15 bg-[#221B16]"
-                      : "border-[#1C1613]/20 bg-[#F2ECE1]"
+                      ? 'border-white/15 bg-[#221B16]'
+                      : 'border-[#1C1613]/20 bg-[#F2ECE1]'
                   }`}
                 >
                   <button
                     type="button"
-                    onClick={() => handleMoodSwitch("morning")}
-                    className={`inline-flex items-center justify-center gap-[0.5rem] px-[0.875rem] sm:px-[1rem] py-[0.55rem] min-h-[2.5rem] text-[0.75rem] font-medium uppercase tracking-wider transition-all duration-300 rounded-[2px] ${
+                    onClick={() => handleMoodSwitch('morning')}
+                    className={`inline-flex items-center justify-center gap-[0.5rem] px-[0.875rem] sm:px-[1rem] py-[0.55rem] min-h-[2.5rem] text-[0.75rem] font-medium uppercase tracking-wider transition-all duration-500 rounded-[2px] ${
                       !isEvening
-                        ? "bg-[#FAF7F2] text-[#1C1613] shadow-sm"
-                        : "text-[#D6C8B4]/65 hover:text-[#FAF7F2]"
+                        ? 'bg-[#FAF7F2] text-[#1C1613] shadow-sm'
+                        : 'text-[#D6C8B4]/65 hover:text-[#FAF7F2]'
                     }`}
                   >
                     <Sun className="w-[0.875rem] h-[0.875rem] text-[#9E5A36] shrink-0" />
@@ -1027,11 +977,11 @@ export function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleMoodSwitch("evening")}
-                    className={`inline-flex items-center justify-center gap-[0.5rem] px-[0.875rem] sm:px-[1rem] py-[0.55rem] min-h-[2.5rem] text-[0.75rem] font-medium uppercase tracking-wider transition-all duration-300 rounded-[2px] ${
+                    onClick={() => handleMoodSwitch('evening')}
+                    className={`inline-flex items-center justify-center gap-[0.5rem] px-[0.875rem] sm:px-[1rem] py-[0.55rem] min-h-[2.5rem] text-[0.75rem] font-medium uppercase tracking-wider transition-all duration-500 rounded-[2px] ${
                       isEvening
-                        ? "bg-[#9E5A36] text-[#FAF7F2] shadow-sm"
-                        : "text-[#1C1613]/65 hover:text-[#1C1613]"
+                        ? 'bg-[#9E5A36] text-[#FAF7F2] shadow-sm'
+                        : 'text-[#1C1613]/65 hover:text-[#1C1613]'
                     }`}
                   >
                     <Moon className="w-[0.875rem] h-[0.875rem] text-[#DFA978] shrink-0" />
@@ -1063,15 +1013,13 @@ export function App() {
                     whileHover={{ y: -6 }}
                     onClick={() => setSelectedPillarId(pillar.id)}
                     className={`w-full group cursor-pointer flex flex-col justify-between transition-opacity ${
-                      isSelected
-                        ? "opacity-100"
-                        : "opacity-90 hover:opacity-100"
+                      isSelected ? 'opacity-100' : 'opacity-90 hover:opacity-100'
                     }`}
                   >
                     <div className="w-full">
                       <div
-                        className={`relative w-full aspect-[4/3] overflow-hidden bg-[#120E0B] border transition-colors duration-500 ${
-                          isEvening ? "border-white/12" : "border-[#1C1613]/12"
+                        className={`relative w-full aspect-[4/3] overflow-hidden bg-[#120E0B] border transition-colors duration-700 ease-out ${
+                          isEvening ? 'border-white/12' : 'border-[#1C1613]/12'
                         }`}
                       >
                         <AnimatePresence mode="wait">
@@ -1080,18 +1028,13 @@ export function App() {
                             initial={{ opacity: 0.35, scale: 1.03 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0.35 }}
-                            transition={{
-                              duration: 0.45,
-                              ease: EASE_EDITORIAL,
-                            }}
+                            transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
                             className="w-full h-full"
                           >
                             <SafeImage
                               src={activePhoto}
                               alt={`${pillar.title} (${
-                                isEvening
-                                  ? "Evening Ambience"
-                                  : "Morning Daylight"
+                                isEvening ? 'Evening Ambience' : 'Morning Daylight'
                               })`}
                               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
@@ -1103,29 +1046,29 @@ export function App() {
                         </span>
 
                         <span
-                          className={`absolute bottom-[0.75rem] right-[0.75rem] font-mono text-[0.6875rem] uppercase tracking-wider px-[0.625rem] py-[0.25rem] transition-colors duration-500 ${
+                          className={`absolute bottom-[0.75rem] right-[0.75rem] font-mono text-[0.6875rem] uppercase tracking-wider px-[0.625rem] py-[0.25rem] transition-colors duration-700 ease-out ${
                             isEvening
-                              ? "bg-[#120E0B]/85 text-[#DFA978] border border-[#DFA978]/30"
-                              : "bg-[#FAF7F2]/90 text-[#1C1613]"
+                              ? 'bg-[#120E0B]/85 text-[#DFA978] border border-[#DFA978]/30'
+                              : 'bg-[#FAF7F2]/90 text-[#1C1613]'
                           }`}
                         >
-                          {isEvening ? "Night Ambience" : "Daylight"}
+                          {isEvening ? 'Night Ambience' : 'Daylight'}
                         </span>
                       </div>
 
                       <h3
-                        className={`mt-[1.25rem] font-serif text-[clamp(1.4rem,2.4vw,1.65rem)] font-semibold transition-colors duration-300 ${
+                        className={`mt-[1.25rem] font-serif text-[clamp(1.4rem,2.4vw,1.65rem)] font-semibold transition-colors duration-500 ${
                           isEvening
-                            ? "text-[#FAF7F2] group-hover:text-[#DFA978]"
-                            : "text-[#1C1613] group-hover:text-[#9E5A36]"
+                            ? 'text-[#FAF7F2] group-hover:text-[#DFA978]'
+                            : 'text-[#1C1613] group-hover:text-[#9E5A36]'
                         }`}
                       >
                         {pillar.title}
                       </h3>
 
                       <p
-                        className={`mt-[0.625rem] text-[0.9375rem] leading-relaxed transition-colors duration-500 ${
-                          isEvening ? "text-[#EAE1D3]/75" : "text-[#1C1613]/75"
+                        className={`mt-[0.625rem] text-[0.9375rem] leading-relaxed transition-colors duration-700 ease-out ${
+                          isEvening ? 'text-[#EAE1D3]/75' : 'text-[#1C1613]/75'
                         }`}
                       >
                         {isEvening
@@ -1135,35 +1078,35 @@ export function App() {
                     </div>
 
                     <div
-                      className={`mt-[1.5rem] pt-[1rem] border-t flex items-center justify-between gap-[0.75rem] transition-colors duration-500 ${
-                        isEvening ? "border-white/12" : "border-[#1C1613]/12"
+                      className={`mt-[1.5rem] pt-[1rem] border-t flex items-center justify-between gap-[0.75rem] transition-colors duration-700 ease-out ${
+                        isEvening ? 'border-white/12' : 'border-[#1C1613]/12'
                       }`}
                     >
                       <span
-                        className={`inline-flex items-center gap-[0.375rem] text-[0.75rem] font-mono transition-colors duration-500 ${
-                          isEvening ? "text-[#D6C8B4]/75" : "text-[#1C1613]/70"
+                        className={`inline-flex items-center gap-[0.375rem] text-[0.75rem] font-mono transition-colors duration-700 ease-out ${
+                          isEvening ? 'text-[#D6C8B4]/75' : 'text-[#1C1613]/70'
                         }`}
                       >
                         <Sparkles
                           className={`w-[0.875rem] h-[0.875rem] shrink-0 ${
-                            isEvening ? "text-[#DFA978]" : "text-[#9E5A36]"
+                            isEvening ? 'text-[#DFA978]' : 'text-[#9E5A36]'
                           }`}
                         />
                         <span>{pillar.metaBadge}</span>
                       </span>
 
                       <span
-                        className={`inline-flex items-center justify-center px-[0.875rem] py-[0.5rem] text-[0.6875rem] font-medium uppercase tracking-[0.14em] rounded-[2px] transition-colors duration-300 shrink-0 ${
+                        className={`inline-flex items-center justify-center px-[0.875rem] py-[0.5rem] text-[0.6875rem] font-medium uppercase tracking-[0.14em] rounded-[2px] transition-colors duration-500 shrink-0 ${
                           isSelected
                             ? isEvening
-                              ? "bg-[#DFA978] text-[#120E0B]"
-                              : "bg-[#1C1613] text-[#FAF7F2]"
+                              ? 'bg-[#DFA978] text-[#120E0B]'
+                              : 'bg-[#1C1613] text-[#FAF7F2]'
                             : isEvening
-                              ? "bg-white/10 text-[#FAF7F2] group-hover:bg-white/20"
-                              : "bg-[#C8A682]/35 text-[#1C1613] group-hover:bg-[#C8A682]/60"
+                            ? 'bg-white/10 text-[#FAF7F2] group-hover:bg-white/20'
+                            : 'bg-[#C8A682]/35 text-[#1C1613] group-hover:bg-[#C8A682]/60'
                         }`}
                       >
-                        <span>{isSelected ? "Selected" : "View Details"}</span>
+                        <span>{isSelected ? 'Selected' : 'View Details'}</span>
                       </span>
                     </div>
                   </motion.article>
@@ -1171,31 +1114,31 @@ export function App() {
               })}
             </div>
 
-            {/* Active Highlight Spotlight Panel (Lifted Title) */}
+            {/* Active Highlight Spotlight Panel */}
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${activePillar.id}-${lightingMood}`}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-                className={`w-full mt-[2.75rem] sm:mt-[3rem] p-[1.5rem] sm:p-[2.25rem] border flex flex-col lg:flex-row lg:items-center justify-between gap-[1.5rem] transition-colors duration-500 ${
+                transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
+                className={`w-full mt-[2.75rem] sm:mt-[3rem] p-[1.5rem] sm:p-[2.25rem] border flex flex-col lg:flex-row lg:items-center justify-between gap-[1.5rem] transition-colors duration-700 ease-out ${
                   isEvening
-                    ? "bg-[#211A15]/95 border-[#DFA978]/25"
-                    : "bg-[#F2ECE1]/95 border-[#1C1613]/12"
+                    ? 'bg-[#211A15]/95 border-[#DFA978]/25'
+                    : 'bg-[#F2ECE1]/95 border-[#1C1613]/12'
                 }`}
               >
                 <div className="w-full max-w-[42rem]">
                   <h4
                     className={`mt-0 font-serif text-[clamp(1.35rem,2.6vw,1.75rem)] font-semibold ${
-                      isEvening ? "text-[#FAF7F2]" : "text-[#1C1613]"
+                      isEvening ? 'text-[#FAF7F2]' : 'text-[#1C1613]'
                     }`}
                   >
                     {activePillar.title} — {activePillar.subtitle}
                   </h4>
                   <p
                     className={`mt-[0.625rem] text-[0.9375rem] leading-relaxed ${
-                      isEvening ? "text-[#EAE1D3]/80" : "text-[#1C1613]/80"
+                      isEvening ? 'text-[#EAE1D3]/80' : 'text-[#1C1613]/80'
                     }`}
                   >
                     {activePillar.description}
@@ -1206,15 +1149,15 @@ export function App() {
                   {activePillar.amenities.map((amenity) => (
                     <span
                       key={amenity}
-                      className={`inline-flex items-center gap-[0.375rem] border px-[0.875rem] py-[0.5rem] text-[0.75rem] font-medium transition-colors duration-500 ${
+                      className={`inline-flex items-center gap-[0.375rem] border px-[0.875rem] py-[0.5rem] text-[0.75rem] font-medium transition-colors duration-700 ease-out ${
                         isEvening
-                          ? "bg-[#17120E] border-white/15 text-[#FAF7F2]"
-                          : "bg-[#FAF7F2] border-[#1C1613]/15 text-[#1C1613]"
+                          ? 'bg-[#17120E] border-white/15 text-[#FAF7F2]'
+                          : 'bg-[#FAF7F2] border-[#1C1613]/15 text-[#1C1613]'
                       }`}
                     >
                       <Check
                         className={`w-[0.875rem] h-[0.875rem] shrink-0 ${
-                          isEvening ? "text-[#DFA978]" : "text-[#9E5A36]"
+                          isEvening ? 'text-[#DFA978]' : 'text-[#9E5A36]'
                         }`}
                       />
                       {amenity}
@@ -1226,7 +1169,7 @@ export function App() {
           </div>
         </section>
 
-        {/* ==================== 3. BROADSHEET MENU EXPLORER (WHITE PRICES & LIFTED TITLE) ==================== */}
+        {/* ==================== 3. BROADSHEET MENU EXPLORER ==================== */}
         <section
           id="menu"
           className="w-[100vw] py-[4.5rem] sm:py-[6rem] lg:py-[8rem] bg-[#14100D] text-[#F6F1E9] border-t border-white/10"
@@ -1252,8 +1195,8 @@ export function App() {
                       onClick={() => setActiveCategory(category)}
                       className={`px-[0.875rem] sm:px-[1rem] py-[0.55rem] min-h-[2.5rem] text-[0.75rem] font-medium uppercase tracking-[0.14em] rounded-[2px] border transition-colors ${
                         isActive
-                          ? "bg-[#FAF7F2] text-[#120E0B] border-[#FAF7F2]"
-                          : "bg-transparent text-[#D6C8B4]/80 border-white/15 hover:border-white/40"
+                          ? 'bg-[#FAF7F2] text-[#120E0B] border-[#FAF7F2]'
+                          : 'bg-transparent text-[#D6C8B4]/80 border-white/15 hover:border-white/40'
                       }`}
                     >
                       {category}
@@ -1309,7 +1252,7 @@ export function App() {
 
                       <div className="flex items-center justify-between gap-[1rem] pt-[0.25rem]">
                         <span className="text-[0.75rem] text-[#D6C8B4]/60 italic">
-                          Notes: {item.notes.join(" · ")}
+                          Notes: {item.notes.join(' · ')}
                         </span>
 
                         <motion.button
@@ -1319,12 +1262,12 @@ export function App() {
                           onClick={() => handleToggleItem(item)}
                           className={`inline-flex items-center justify-center gap-[0.375rem] px-[0.875rem] py-[0.5rem] min-h-[2.375rem] text-[0.75rem] font-medium uppercase tracking-wider rounded-[2px] border transition-colors shrink-0 ${
                             qty > 0
-                              ? "bg-[#9E5A36] text-[#FAF7F2] border-[#9E5A36]"
-                              : "border-white/20 text-[#FAF7F2] hover:bg-white/10"
+                              ? 'bg-[#9E5A36] text-[#FAF7F2] border-[#9E5A36]'
+                              : 'border-white/20 text-[#FAF7F2] hover:bg-white/10'
                           }`}
                         >
                           <Plus className="w-[0.875rem] h-[0.875rem]" />
-                          <span>{qty > 0 ? `Added (${qty})` : "Add"}</span>
+                          <span>{qty > 0 ? `Added (${qty})` : 'Add'}</span>
                         </motion.button>
                       </div>
                     </motion.div>
@@ -1345,8 +1288,7 @@ export function App() {
                 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-semibold text-[#FAF7F2]"
               />
               <p className="mt-[0.5rem] text-[0.9375rem] text-[#FAF7F2]/85">
-                Reserve a work-friendly table or send your order notes ahead via
-                WhatsApp.
+                Reserve a work-friendly table or send your order notes ahead via WhatsApp.
               </p>
 
               {/* Instagram, Facebook & Gmail */}
@@ -1383,7 +1325,7 @@ export function App() {
 
             <motion.a
               href="#visit"
-              onClick={(e) => scrollToSection(e, "#visit")}
+              onClick={(e) => scrollToSection(e, '#visit')}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.97 }}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-[0.625rem] border border-[#FAF7F2]/60 hover:bg-[#FAF7F2] hover:text-[#1C1613] px-[1.5rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] rounded-[2px] transition-colors shrink-0"
@@ -1394,7 +1336,7 @@ export function App() {
           </div>
         </section>
 
-        {/* ==================== 5. ICON CONTACT STRIP (UNCHANGED) ==================== */}
+        {/* ==================== 5. ICON CONTACT STRIP ==================== */}
         <section className="w-[100vw] bg-[#1F1915] text-[#EAE1D3] py-[2.5rem] sm:py-[2.75rem] border-b border-white/10">
           <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto grid grid-cols-1 md:grid-cols-3 gap-[1.75rem] sm:gap-[2rem] text-[0.875rem]">
             <motion.div
@@ -1431,9 +1373,7 @@ export function App() {
                 <span className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60">
                   Opening Hours
                 </span>
-                <span className="text-[#FAF7F2]">
-                  {MANCAFE_INFO.openingHours}
-                </span>
+                <span className="text-[#FAF7F2]">{MANCAFE_INFO.openingHours}</span>
               </div>
             </motion.div>
 
@@ -1451,9 +1391,7 @@ export function App() {
                 <span className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60">
                   Medan Deli Address
                 </span>
-                <span className="text-[#FAF7F2]">
-                  {MANCAFE_INFO.shortAddress}
-                </span>
+                <span className="text-[#FAF7F2]">{MANCAFE_INFO.shortAddress}</span>
               </div>
             </motion.div>
           </div>
@@ -1483,8 +1421,7 @@ export function App() {
                   {MANCAFE_INFO.address}
                 </p>
                 <p className="mt-[0.5rem] text-[0.75rem] font-mono text-[#D6C8B4]/60 break-words">
-                  Coordinates: {MANCAFE_INFO.coordinates.label} (
-                  {MANCAFE_INFO.plusCode})
+                  Coordinates: {MANCAFE_INFO.coordinates.label} ({MANCAFE_INFO.plusCode})
                 </p>
               </div>
 
@@ -1557,9 +1494,9 @@ export function App() {
                 {/* Step 1: Purpose */}
                 <div className="w-full grid grid-cols-3 gap-[0.5rem]">
                   {[
-                    { id: "wfc", label: "WFC Table" },
-                    { id: "hangout", label: "Hangout" },
-                    { id: "preorder", label: "Pre-Order" },
+                    { id: 'wfc', label: 'WFC Table' },
+                    { id: 'hangout', label: 'Hangout' },
+                    { id: 'preorder', label: 'Pre-Order' },
                   ].map((opt) => (
                     <motion.button
                       key={opt.id}
@@ -1568,8 +1505,8 @@ export function App() {
                       onClick={() => setIntent(opt.id as VisitIntent)}
                       className={`w-full py-[0.65rem] px-[0.5rem] min-h-[2.625rem] text-[0.6875rem] sm:text-[0.75rem] font-medium uppercase tracking-wider border rounded-[2px] transition-colors ${
                         intent === opt.id
-                          ? "bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]"
-                          : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
+                          ? 'bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]'
+                          : 'bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]'
                       }`}
                     >
                       {opt.label}
@@ -1590,8 +1527,8 @@ export function App() {
                         onClick={() => setGuestCount(option)}
                         className={`py-[0.55rem] px-[0.5rem] min-h-[2.45rem] text-[0.75rem] font-medium border rounded-[2px] transition-colors ${
                           guestCount === option
-                            ? "bg-[#9E5A36] text-[#FAF7F2] border-[#9E5A36]"
-                            : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
+                            ? 'bg-[#9E5A36] text-[#FAF7F2] border-[#9E5A36]'
+                            : 'bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]'
                         }`}
                       >
                         {option}
@@ -1614,20 +1551,18 @@ export function App() {
                   {/* Day Switcher: Today | Tomorrow | Pick Date */}
                   <div className="grid grid-cols-3 gap-[0.45rem]">
                     {[
-                      { id: "today", label: "Today" },
-                      { id: "tomorrow", label: "Tomorrow" },
-                      { id: "custom", label: "Pick Date" },
+                      { id: 'today', label: 'Today' },
+                      { id: 'tomorrow', label: 'Tomorrow' },
+                      { id: 'custom', label: 'Pick Date' },
                     ].map((dayOpt) => (
                       <button
                         key={dayOpt.id}
                         type="button"
-                        onClick={() =>
-                          setArrivalDayMode(dayOpt.id as ArrivalDayMode)
-                        }
+                        onClick={() => setArrivalDayMode(dayOpt.id as ArrivalDayMode)}
                         className={`py-[0.55rem] px-[0.5rem] min-h-[2.45rem] text-[0.75rem] font-medium border rounded-[2px] transition-colors ${
                           arrivalDayMode === dayOpt.id
-                            ? "bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]"
-                            : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
+                            ? 'bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]'
+                            : 'bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]'
                         }`}
                       >
                         {dayOpt.label}
@@ -1636,7 +1571,7 @@ export function App() {
                   </div>
 
                   {/* Custom Date Input (shown when Pick Date is selected) */}
-                  {arrivalDayMode === "custom" && (
+                  {arrivalDayMode === 'custom' && (
                     <div className="relative w-full">
                       <Calendar className="w-[0.95rem] h-[0.95rem] text-[#9E5A36] absolute left-[0.75rem] top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
@@ -1668,7 +1603,7 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          setArrivalDayMode("today");
+                          setArrivalDayMode('today');
                           setArrivalClock(getPlus30MinsClock());
                         }}
                         className="py-[0.55rem] px-[0.25rem] min-h-[2.65rem] text-[0.6875rem] font-mono font-medium bg-[#F2ECE1] hover:bg-[#E7DEC8] text-[#9E5A36] border border-[#9E5A36]/30 rounded-[2px] transition-colors"
@@ -1683,8 +1618,8 @@ export function App() {
                           onClick={() => setArrivalClock(slot)}
                           className={`py-[0.55rem] px-[0.25rem] min-h-[2.65rem] text-[0.6875rem] font-mono font-medium border rounded-[2px] transition-colors ${
                             arrivalClock === slot
-                              ? "bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]"
-                              : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
+                              ? 'bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]'
+                              : 'bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]'
                           }`}
                         >
                           {slot}
@@ -1712,8 +1647,8 @@ export function App() {
                   <div className="w-full bg-[#F2ECE1] border border-[#9E5A36]/40 p-[0.875rem] text-[0.75rem]">
                     <div className="flex items-center justify-between gap-[0.5rem] font-medium text-[#1C1613]">
                       <span>
-                        Selected Items ({orderItems.length} types • Est. IDR{" "}
-                        {totalEstimate.toLocaleString("en-US")})
+                        Selected Items ({orderItems.length} types • Est. IDR{' '}
+                        {totalEstimate.toLocaleString('en-US')})
                       </span>
                       <button
                         type="button"
@@ -1727,7 +1662,7 @@ export function App() {
                     <p className="mt-[0.25rem] text-[#1C1613]/75">
                       {orderItems
                         .map((o) => `${o.item.name} (${o.quantity}x)`)
-                        .join(", ")}
+                        .join(', ')}
                     </p>
                   </div>
                 )}
@@ -1768,8 +1703,8 @@ export function App() {
             </div>
             <p className="mt-[1rem] text-[0.875rem] text-[#D6C8B4]/70 leading-relaxed max-w-[24rem]">
               {MANCAFE_INFO.legalName} — A neighborhood specialty coffee house
-              in Medan Deli built for unhurried brews, work sessions, and
-              late-night catch-ups.
+              in Medan Deli built for unhurried brews, work sessions, and late-night
+              catch-ups.
             </p>
           </div>
 
@@ -1781,7 +1716,7 @@ export function App() {
               <li>
                 <a
                   href="#home"
-                  onClick={(e) => scrollToSection(e, "#home")}
+                  onClick={(e) => scrollToSection(e, '#home')}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
                   Home
@@ -1790,7 +1725,7 @@ export function App() {
               <li>
                 <a
                   href="#highlights"
-                  onClick={(e) => scrollToSection(e, "#highlights")}
+                  onClick={(e) => scrollToSection(e, '#highlights')}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
                   Highlights
@@ -1799,7 +1734,7 @@ export function App() {
               <li>
                 <a
                   href="#menu"
-                  onClick={(e) => scrollToSection(e, "#menu")}
+                  onClick={(e) => scrollToSection(e, '#menu')}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
                   Menu Selection
@@ -1808,7 +1743,7 @@ export function App() {
               <li>
                 <a
                   href="#visit"
-                  onClick={(e) => scrollToSection(e, "#visit")}
+                  onClick={(e) => scrollToSection(e, '#visit')}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
                   Location &amp; Booking
@@ -1821,9 +1756,7 @@ export function App() {
             <p className="font-mono uppercase tracking-[0.2em] text-[#DFA978]">
               Visit Us
             </p>
-            <p className="pt-[0.375rem] leading-relaxed">
-              {MANCAFE_INFO.address}
-            </p>
+            <p className="pt-[0.375rem] leading-relaxed">{MANCAFE_INFO.address}</p>
             <p className="font-mono text-[#FAF7F2] pt-[0.375rem]">
               WA: {MANCAFE_INFO.phoneDisplay} • {MANCAFE_INFO.website}
             </p>
@@ -1832,8 +1765,7 @@ export function App() {
 
         <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto pt-[2rem] flex flex-col sm:flex-row items-center justify-between gap-[1rem] text-[0.75rem] text-[#D6C8B4]/50 text-center sm:text-left">
           <span>
-            © {new Date().getFullYear()} {MANCAFE_INFO.legalName}. All rights
-            reserved.
+            © {new Date().getFullYear()} {MANCAFE_INFO.legalName}. All rights reserved.
           </span>
           <span>Medan Deli, North Sumatra</span>
         </div>
