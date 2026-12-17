@@ -18,11 +18,15 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  Minus,
   Moon,
   Navigation,
   Phone,
   Plus,
+  Quote,
+  SlidersHorizontal,
   Sparkles,
+  Star,
   Sun,
   Trash2,
 } from "lucide-react";
@@ -30,41 +34,76 @@ import {
 gsap.registerPlugin(ScrollTrigger);
 
 // ============================================================================
-// 1. MANCAFE MEDAN DATA
+// 1. MANCAFE MEDAN DATA & BILINGUAL CONTENT (ID | EN)
 // ============================================================================
 
+type Lang = "id" | "en";
 type MenuCategory =
   | "All"
   | "Signature Coffee"
   | "Manual Brew"
   | "Non-Coffee"
   | "Light Bites";
+type OptionPreset = "drink" | "food-pastry" | "food-savory";
+type DrinkTempChoice = "iced" | "hot";
+type SugarChoice = "normal" | "less" | "no";
+type IceChoice = "normal" | "less";
+type FoodTag =
+  | "extra_warm"
+  | "separate_jam"
+  | "less_spicy"
+  | "separate_dip"
+  | "extra_crispy";
 type VisitIntent = "wfc" | "hangout" | "preorder";
 type ArrivalDayMode = "today" | "tomorrow" | "custom";
+
+interface LocalizedText {
+  id: string;
+  en: string;
+}
 
 interface MenuItem {
   id: string;
   name: string;
   category: Exclude<MenuCategory, "All">;
+  optionPreset: OptionPreset;
   price: number;
   priceLabel: string;
-  description: string;
-  notes: string[];
+  description: LocalizedText;
+  notes: Record<Lang, string[]>;
   temperature: "Iced" | "Hot" | "Hot / Iced";
+}
+
+interface CartEntry {
+  quantity: number;
+  temp: DrinkTempChoice;
+  sugar: SugarChoice;
+  ice: IceChoice;
+  foodTags: FoodTag[];
+  note: string;
 }
 
 interface HighlightPillar {
   id: string;
   number: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  morningAtmosphere: string;
-  eveningAtmosphere: string;
-  metaBadge: string;
-  amenities: string[];
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  description: LocalizedText;
+  morningAtmosphere: LocalizedText;
+  eveningAtmosphere: LocalizedText;
+  metaBadge: LocalizedText;
+  amenities: Record<Lang, string[]>;
   morningImageUrl: string;
   eveningImageUrl: string;
+}
+
+interface GoogleReview {
+  id: string;
+  author: string;
+  meta: LocalizedText;
+  rating: number;
+  date: LocalizedText;
+  quote: LocalizedText;
 }
 
 interface CoffeeRipple {
@@ -91,7 +130,10 @@ const MANCAFE_INFO = {
   phoneDisplay: "+62 821-6654-2604",
   whatsappNumber: "6282166542604",
   website: "mancafe.id",
-  openingHours: "Daily: 09:00 AM – 11:00 PM WIB",
+  openingHours: {
+    id: "Setiap Hari: 09:00 – 23:00 WIB",
+    en: "Daily: 09:00 AM – 11:00 PM WIB",
+  },
   googleMapsUrl: "https://maps.app.goo.gl/CE6XzXtvDt6RYuMM9",
   socials: {
     instagram: "@mancafe.indonesia",
@@ -102,31 +144,331 @@ const MANCAFE_INFO = {
   },
 };
 
-// Wider architectural coffee bar framing so mobile portrait screens don't look overly zoomed
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1800&q=85";
 
 const HERO_FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1800&q=85";
 
+const UI_COPY = {
+  id: {
+    nav: {
+      home: "Beranda",
+      highlights: "Keunggulan",
+      menu: "Menu",
+      reviews: "Ulasan",
+      visit: "Lokasi",
+      reserve: "Reservasi",
+      orderPrefix: "Pesan",
+      langAria: "Pilih bahasa",
+    },
+    hero: {
+      eyebrow: "Selamat Datang di ManCafe",
+      title: "Kopi Hangat, Ruang Tenang.",
+      subtitle:
+        "Kedai kopi lingkungan di Medan Deli—dirancang untuk seduhan santai, sesi kerja dengan laptop, maupun ngobrol hingga larut malam.",
+      ctaPrimary: "Reservasi Meja",
+      ctaSecondary: "Lihat Keunggulan",
+    },
+    highlights: {
+      title: "Dirancang untuk kenyamanan, kemudahan, dan betah berlama-lama.",
+      dayMeta: "09:00 – 16:00 WIB • Cahaya Alami",
+      nightMeta: "17:00 – 23:00 WIB • Lampu Hangat",
+      dayBtn: "Pagi / Siang",
+      nightBtn: "Sore / Malam",
+      dayBadge: "Siang Hari",
+      nightBadge: "Suasana Malam",
+      selected: "Dipilih",
+      viewDetails: "Lihat Detail",
+    },
+    menu: {
+      title: "Pilihan Menu ManCafe",
+      notesPrefix: "Catatan rasa",
+      add: "Tambah",
+      customize: "Atur",
+      hideCustomize: "Tutup",
+      tempLabel: "Suhu",
+      sugarLabel: "Gula",
+      iceLabel: "Es",
+      foodOptLabel: "Permintaan Cepat",
+      noteLabel: "Catatan Singkat (Opsional)",
+      notePlaceholder: "Contoh: pisah sedotan, jangan terlalu kental...",
+      tempIced: "Dingin",
+      tempHot: "Panas",
+      tempBoth: "Panas / Dingin",
+      sugarNormal: "Normal Sugar",
+      sugarLess: "Less Sugar",
+      sugarNo: "No Sugar",
+      iceNormal: "Normal Ice",
+      iceLess: "Less Ice",
+      foodTags: {
+        extra_warm: "Hangat Ekstra",
+        separate_jam: "Selai Dipisah",
+        less_spicy: "Tidak Terlalu Pedas",
+        separate_dip: "Sambal Dipisah",
+        extra_crispy: "Ekstra Renyah",
+      } as Record<FoodTag, string>,
+      categories: {
+        All: "Semua",
+        "Signature Coffee": "Kopi Signature",
+        "Manual Brew": "Manual Brew",
+        "Non-Coffee": "Non-Kopi",
+        "Light Bites": "Camilan",
+      } as Record<MenuCategory, string>,
+      noteWaPrefix: "Catatan",
+    },
+    reviews: {
+      eyebrow: "Ulasan Google Maps",
+      title: "Cerita dari Pengunjung",
+      subtitle:
+        "Kesan asli dari pelanggan yang pernah singgah dan menghabiskan waktu di ManCafe Medan Deli.",
+      cta: "Lihat / Tulis Ulasan di Google Maps",
+    },
+    banner: {
+      title: "Siap mampir ke ManCafe di Medan Deli?",
+      subtitle:
+        "Reservasi meja ramah kerja atau kirim catatan pesanan lebih dulu lewat WhatsApp.",
+      cta: "Lihat Lokasi Kami",
+    },
+    contact: {
+      phone: "Telepon & WhatsApp",
+      hours: "Jam Buka",
+      address: "Alamat Medan Deli",
+    },
+    visit: {
+      coordinates: "Koordinat",
+      googleMaps: "Google Maps",
+      copyAddress: "Salin Alamat",
+      copied: "Tersalin",
+      waEyebrow: "Reservasi Cepat WhatsApp",
+      waTitle: "Pesan Meja dalam Hitungan Detik",
+      intents: {
+        wfc: "Meja WFC",
+        hangout: "Nongkrong",
+        preorder: "Pre-Order",
+      } as Record<VisitIntent, string>,
+      partyLabel: "Jumlah Tamu",
+      guests: ["1 Orang", "2 Orang", "3 – 4 Orang", "5+ Orang"],
+      arrivalLabel: "Hari & Jam Kedatangan",
+      openShort: "Buka 09:00 – 23:00 WIB",
+      days: {
+        today: "Hari Ini",
+        tomorrow: "Besok",
+        custom: "Pilih Tanggal",
+      } as Record<ArrivalDayMode, string>,
+      nameLabel: "Nama Kamu (Opsional)",
+      namePlaceholder: "Masukkan nama kamu...",
+      selectedItemsPrefix: "Menu Dipilih",
+      typesUnit: "jenis",
+      clear: "Hapus",
+      sendWa: "Kirim via WhatsApp",
+      guestFallback: "Tamu ManCafe",
+      waHello: "Halo *ManCafe Medan* 👋",
+      waIntro: (guest: string, intentLabel: string) =>
+        `Saya *${guest}* ingin mengajukan *${intentLabel}*:`,
+      waIntentLabels: {
+        wfc: "Reservasi Meja WFC",
+        hangout: "Reservasi Meja Nongkrong",
+        preorder: "Pre-Order Ambil di Tempat",
+      } as Record<VisitIntent, string>,
+      waGuests: "Tamu",
+      waArrival: "Kedatangan",
+      waMenuHeader: "*Menu Pilihan:*",
+      waTotal: "Est. Total",
+      waClosing: "Mohon konfirmasi ketersediaannya. Terima kasih!",
+      dateLocale: "id-ID",
+    },
+    floatingBar: {
+      itemUnit: "item",
+      continue: "Lanjut Reservasi",
+    },
+    footer: {
+      tagline:
+        "Kedai kopi lingkungan di Medan Deli untuk seduhan santai, sesi kerja fokus, dan ngobrol hingga malam.",
+      navTitle: "Navigasi",
+      visitTitle: "Kunjungi Kami",
+      navMenu: "Pilihan Menu",
+      navVisit: "Lokasi & Reservasi",
+      rights: "Hak cipta dilindungi.",
+      city: "Medan Deli, Sumatera Utara",
+    },
+  },
+  en: {
+    nav: {
+      home: "Home",
+      highlights: "Highlights",
+      menu: "Menu",
+      reviews: "Reviews",
+      visit: "Visit",
+      reserve: "Reserve Table",
+      orderPrefix: "Order",
+      langAria: "Select language",
+    },
+    hero: {
+      eyebrow: "Welcome to ManCafe",
+      title: "Warm Brews, Quiet Spaces.",
+      subtitle:
+        "A welcoming neighborhood coffee house in Medan Deli—crafted for unhurried brews, focused laptop sessions, or late-evening catch-ups.",
+      ctaPrimary: "Reserve a Table",
+      ctaSecondary: "Explore Highlights",
+    },
+    highlights: {
+      title: "Built around comfort, convenience, and unhurried stays.",
+      dayMeta: "09:00 AM – 04:00 PM • Natural Daylight",
+      nightMeta: "05:00 PM – 11:00 PM • Warm Pendant Glow",
+      dayBtn: "Morning / Day",
+      nightBtn: "Evening / Night",
+      dayBadge: "Daylight",
+      nightBadge: "Night Ambience",
+      selected: "Selected",
+      viewDetails: "View Details",
+    },
+    menu: {
+      title: "ManCafe Signature Selection",
+      notesPrefix: "Notes",
+      add: "Add",
+      customize: "Customize",
+      hideCustomize: "Hide",
+      tempLabel: "Temp",
+      sugarLabel: "Sugar",
+      iceLabel: "Ice",
+      foodOptLabel: "Quick Options",
+      noteLabel: "Short Note (Optional)",
+      notePlaceholder: "e.g., separate straw, less foam...",
+      tempIced: "Iced",
+      tempHot: "Hot",
+      tempBoth: "Hot / Iced",
+      sugarNormal: "Normal Sugar",
+      sugarLess: "Less Sugar",
+      sugarNo: "No Sugar",
+      iceNormal: "Normal Ice",
+      iceLess: "Less Ice",
+      foodTags: {
+        extra_warm: "Extra Warm",
+        separate_jam: "Separate Jam",
+        less_spicy: "Less Spicy",
+        separate_dip: "Separate Dip",
+        extra_crispy: "Extra Crispy",
+      } as Record<FoodTag, string>,
+      categories: {
+        All: "All",
+        "Signature Coffee": "Signature Coffee",
+        "Manual Brew": "Manual Brew",
+        "Non-Coffee": "Non-Coffee",
+        "Light Bites": "Light Bites",
+      } as Record<MenuCategory, string>,
+      noteWaPrefix: "Note",
+    },
+    reviews: {
+      eyebrow: "Google Maps Reviews",
+      title: "Stories from Our Guests",
+      subtitle:
+        "Real impressions from visitors who stopped by and spent time at ManCafe Medan Deli.",
+      cta: "Read / Write a Review on Google Maps",
+    },
+    banner: {
+      title: "Ready to visit ManCafe in Medan Deli?",
+      subtitle:
+        "Reserve a work-friendly table or send your order notes ahead via WhatsApp.",
+      cta: "Find Our Location",
+    },
+    contact: {
+      phone: "Phone & WhatsApp",
+      hours: "Opening Hours",
+      address: "Medan Deli Address",
+    },
+    visit: {
+      coordinates: "Coordinates",
+      googleMaps: "Google Maps",
+      copyAddress: "Copy Address",
+      copied: "Copied",
+      waEyebrow: "Quick WhatsApp Reservation",
+      waTitle: "Book a Table in Seconds",
+      intents: {
+        wfc: "WFC Table",
+        hangout: "Hangout",
+        preorder: "Pre-Order",
+      } as Record<VisitIntent, string>,
+      partyLabel: "Party Size",
+      guests: ["1 Guest", "2 Guests", "3 – 4 Guests", "5+ Guests"],
+      arrivalLabel: "Arrival Day & Time",
+      openShort: "Open 09:00 – 23:00 WIB",
+      days: {
+        today: "Today",
+        tomorrow: "Tomorrow",
+        custom: "Pick Date",
+      } as Record<ArrivalDayMode, string>,
+      nameLabel: "Your Name (Optional)",
+      namePlaceholder: "Enter your name...",
+      selectedItemsPrefix: "Selected Items",
+      typesUnit: "types",
+      clear: "Clear",
+      sendWa: "Send via WhatsApp",
+      guestFallback: "ManCafe Guest",
+      waHello: "Hello *ManCafe Medan* 👋",
+      waIntro: (guest: string, intentLabel: string) =>
+        `I'm *${guest}* and would like to request a *${intentLabel}*:`,
+      waIntentLabels: {
+        wfc: "WFC / Work Table Reservation",
+        hangout: "Casual Table Reservation",
+        preorder: "Pickup Pre-Order",
+      } as Record<VisitIntent, string>,
+      waGuests: "Guests",
+      waArrival: "Arrival",
+      waMenuHeader: "*Selected Menu:*",
+      waTotal: "Est. Total",
+      waClosing: "Please confirm availability. Thank you!",
+      dateLocale: "en-GB",
+    },
+    floatingBar: {
+      itemUnit: "items",
+      continue: "Reserve Now",
+    },
+    footer: {
+      tagline:
+        "A neighborhood specialty coffee house in Medan Deli built for unhurried brews, work sessions, and late-night catch-ups.",
+      navTitle: "Navigation",
+      visitTitle: "Visit Us",
+      navMenu: "Menu Selection",
+      navVisit: "Location & Booking",
+      rights: "All rights reserved.",
+      city: "Medan Deli, North Sumatra",
+    },
+  },
+} as const;
+
 const HIGHLIGHT_PILLARS: HighlightPillar[] = [
   {
     id: "work-study-friendly",
     number: "01",
-    title: "Work & Study Friendly",
-    subtitle: "Productive & Connected",
-    description:
-      "Spacious tables with fast Wi-Fi, easy-to-reach power outlets, and cool air conditioning—made for comfortable laptop work, studying, or casual meetings.",
-    morningAtmosphere:
-      "Natural morning light and a calm atmosphere—great for getting work done over your first cup of coffee.",
-    eveningAtmosphere:
-      "Soft, warm pendant lighting keeps you focused through the evening without straining your eyes.",
-    metaBadge: "Wi-Fi & Power Outlets",
-    amenities: [
-      "Stable Wi-Fi",
-      "Accessible Power Outlets",
-      "Cool Air Conditioning",
-    ],
+    title: {
+      id: "Nyaman untuk Kerja & Belajar",
+      en: "Work & Study Friendly",
+    },
+    subtitle: {
+      id: "Produktif & Terkoneksi",
+      en: "Productive & Connected",
+    },
+    description: {
+      id: "Meja luas dengan Wi-Fi stabil, stop kontak yang mudah dijangkau, dan ruangan ber-AC sejuk—pas untuk kerja laptop, belajar, atau rapat santai.",
+      en: "Spacious tables with fast Wi-Fi, easy-to-reach power outlets, and cool air conditioning—made for comfortable laptop work, studying, or casual meetings.",
+    },
+    morningAtmosphere: {
+      id: "Cahaya pagi alami dan suasana tenang—cocok untuk menyelesaikan pekerjaan sambil menikmati cangkir kopi pertama.",
+      en: "Natural morning light and a calm atmosphere—great for getting work done over your first cup of coffee.",
+    },
+    eveningAtmosphere: {
+      id: "Lampu gantung bernuansa hangat menjaga fokus sepanjang malam tanpa membuat mata cepat lelah.",
+      en: "Soft, warm pendant lighting keeps you focused through the evening without straining your eyes.",
+    },
+    metaBadge: {
+      id: "Wi-Fi & Stop Kontak",
+      en: "Wi-Fi & Power Outlets",
+    },
+    amenities: {
+      id: ["Wi-Fi Stabil", "Stop Kontak Terjangkau", "Ruangan Ber-AC Sejuk"],
+      en: ["Stable Wi-Fi", "Accessible Power Outlets", "Cool Air Conditioning"],
+    },
     morningImageUrl:
       "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1000&q=85",
     eveningImageUrl:
@@ -135,20 +477,42 @@ const HIGHLIGHT_PILLARS: HighlightPillar[] = [
   {
     id: "open-till-late",
     number: "02",
-    title: "Open Till Late",
-    subtitle: "09:00 AM – 11:00 PM WIB",
-    description:
-      "Whether you stop by for a quick morning espresso or hang out with friends after work, we are open daily from 9:00 AM to 11:00 PM so you never feel rushed.",
-    morningAtmosphere:
-      "Start your day at an easy pace from 9:00 AM with freshly brewed coffee and light breakfast bites.",
-    eveningAtmosphere:
-      "Cozy evening lights create a relaxed space to unwind and catch up with friends until 11:00 PM.",
-    metaBadge: "14 Hours Daily",
-    amenities: [
-      "Open Daily 9 AM – 11 PM",
-      "Unhurried Seating",
-      "Dine-In & Takeaway",
-    ],
+    title: {
+      id: "Buka Sampai Malam",
+      en: "Open Till Late",
+    },
+    subtitle: {
+      id: "09:00 – 23:00 WIB",
+      en: "09:00 AM – 11:00 PM WIB",
+    },
+    description: {
+      id: "Baik untuk mampir espresso pagi cepat maupun santai bersama teman sepulang kerja, kami buka setiap hari pukul 09:00 sampai 23:00 WIB.",
+      en: "Whether you stop by for a quick morning espresso or hang out with friends after work, we are open daily from 9:00 AM to 11:00 PM so you never feel rushed.",
+    },
+    morningAtmosphere: {
+      id: "Mulai harimu dengan santai sejak pukul 09:00 pagi bersama seduhan segar dan camilan hangat.",
+      en: "Start your day at an easy pace from 9:00 AM with freshly brewed coffee and light breakfast bites.",
+    },
+    eveningAtmosphere: {
+      id: "Lampu malam yang hangat menciptakan suasana nyaman untuk bersantai dan bercerita sampai pukul 23:00.",
+      en: "Cozy evening lights create a relaxed space to unwind and catch up with friends until 11:00 PM.",
+    },
+    metaBadge: {
+      id: "14 Jam Setiap Hari",
+      en: "14 Hours Daily",
+    },
+    amenities: {
+      id: [
+        "Buka 09:00 – 23:00 WIB",
+        "Duduk Tanpa Terburu",
+        "Dine-In & Takeaway",
+      ],
+      en: [
+        "Open Daily 9 AM – 11 PM",
+        "Unhurried Seating",
+        "Dine-In & Takeaway",
+      ],
+    },
     morningImageUrl:
       "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1000&q=85",
     eveningImageUrl:
@@ -157,20 +521,34 @@ const HIGHLIGHT_PILLARS: HighlightPillar[] = [
   {
     id: "easy-access-parking",
     number: "03",
-    title: "Easy Access & Parking",
-    subtitle: "Strategic Medan Deli Spot",
-    description:
-      "Located right on Jl. Alumunium I in Tanjung Mulia, Medan Deli, with direct main-road access and convenient parking for both motorcycles and cars.",
-    morningAtmosphere:
-      "Convenient roadside access on Jl. Alumunium I makes morning coffee runs and breakfast stops effortless.",
-    eveningAtmosphere:
-      "A well-lit storefront and easy parking make evening meetups in Medan Deli simple and stress-free.",
-    metaBadge: "Jl. Alumunium I, Medan Deli",
-    amenities: [
-      "Easy Roadside Access",
-      "Convenient Parking",
-      "Central Medan Deli",
-    ],
+    title: {
+      id: "Akses & Parkir Mudah",
+      en: "Easy Access & Parking",
+    },
+    subtitle: {
+      id: "Lokasi Strategis Medan Deli",
+      en: "Strategic Medan Deli Spot",
+    },
+    description: {
+      id: "Berada tepat di Jl. Alumunium I, Tanjung Mulia, Medan Deli, dengan akses jalan utama langsung dan area parkir nyaman untuk motor maupun mobil.",
+      en: "Located right on Jl. Alumunium I in Tanjung Mulia, Medan Deli, with direct main-road access and convenient parking for both motorcycles and cars.",
+    },
+    morningAtmosphere: {
+      id: "Akses langsung di tepi Jl. Alumunium I memudahkan mampir beli kopi atau sarapan di pagi hari.",
+      en: "Convenient roadside access on Jl. Alumunium I makes morning coffee runs and breakfast stops effortless.",
+    },
+    eveningAtmosphere: {
+      id: "Fasad toko terang dan parkir mudah membuat janji temu malam di Medan Deli terasa praktis.",
+      en: "A well-lit storefront and easy parking make evening meetups in Medan Deli simple and stress-free.",
+    },
+    metaBadge: {
+      id: "Jl. Alumunium I, Medan Deli",
+      en: "Jl. Alumunium I, Medan Deli",
+    },
+    amenities: {
+      id: ["Akses Jalan Utama", "Parkir Motor & Mobil", "Pusat Medan Deli"],
+      en: ["Easy Roadside Access", "Convenient Parking", "Central Medan Deli"],
+    },
     morningImageUrl:
       "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=1000&q=85",
     eveningImageUrl:
@@ -183,89 +561,192 @@ const MENU_ITEMS: MenuItem[] = [
     id: "mandiri-palm-latte",
     name: "ManCafe Palm Sugar Signature",
     category: "Signature Coffee",
+    optionPreset: "drink",
     price: 28000,
     priceLabel: "IDR 28K",
-    description:
-      "Double shot of Sumatran Arabica house-blend with chilled fresh milk and aromatic organic palm sugar reduction.",
-    notes: ["Caramel Palm Sugar", "Creamy", "Low Acidity"],
+    description: {
+      id: "Double shot house-blend Arabika Sumatera dipadu susu segar dingin dan racikan gula aren organik yang harum.",
+      en: "Double shot of Sumatran Arabica house-blend with chilled fresh milk and aromatic organic palm sugar reduction.",
+    },
+    notes: {
+      id: ["Gula Aren Karamel", "Creamy", "Asam Rendah"],
+      en: ["Caramel Palm Sugar", "Creamy", "Low Acidity"],
+    },
     temperature: "Iced",
   },
   {
     id: "white-bar-cortado",
     name: "White Bar Piccolo / Cortado",
     category: "Signature Coffee",
+    optionPreset: "drink",
     price: 26000,
     priceLabel: "IDR 26K",
-    description:
-      "A balanced ratio of rich ristretto and velvety steamed milk, highlighting dark chocolate and roasted hazelnut notes.",
-    notes: ["Dark Chocolate", "Roasted Hazelnut", "Silky"],
+    description: {
+      id: "Perbandingan seimbang antara ristretto pekat dan susu kukus lembut dengan sentuhan cokelat gelap serta hazelnut.",
+      en: "A balanced ratio of rich ristretto and velvety steamed milk, highlighting dark chocolate and roasted hazelnut notes.",
+    },
+    notes: {
+      id: ["Cokelat Gelap", "Hazelnut Panggang", "Halus"],
+      en: ["Dark Chocolate", "Roasted Hazelnut", "Silky"],
+    },
     temperature: "Hot",
   },
   {
     id: "sumatra-v60",
     name: "Manual Brew V60 — Karo / Gayo",
     category: "Manual Brew",
+    optionPreset: "drink",
     price: 32000,
     priceLabel: "IDR 32K",
-    description:
-      "Hand-poured per cup to extract bright tropical fruit clarity, subtle spice, and a clean, sweet finish.",
-    notes: ["Citrus Peel", "Brown Sugar", "Clean Finish"],
+    description: {
+      id: "Diseduh manual per cangkir untuk menonjolkan kesegaran buah tropis, rempah lembut, dan akhir rasa manis bersih.",
+      en: "Hand-poured per cup to extract bright tropical fruit clarity, subtle spice, and a clean, sweet finish.",
+    },
+    notes: {
+      id: ["Kulit Jeruk", "Gula Cokelat", "Clean Finish"],
+      en: ["Citrus Peel", "Brown Sugar", "Clean Finish"],
+    },
     temperature: "Hot / Iced",
   },
   {
     id: "japanese-iced-coffee",
     name: "Japanese Iced Pour-Over",
     category: "Manual Brew",
+    optionPreset: "drink",
     price: 34000,
     priceLabel: "IDR 34K",
-    description:
-      "Hot extraction brewed directly over crystal ice to lock in delicate floral aromatics without lingering bitterness.",
-    notes: ["Floral", "Berry", "Crisp & Bright"],
+    description: {
+      id: "Ekstraksi panas yang langsung jatuh di atas es kristal untuk mengunci aroma bunga tanpa meninggalkan pahit berlebih.",
+      en: "Hot extraction brewed directly over crystal ice to lock in delicate floral aromatics without lingering bitterness.",
+    },
+    notes: {
+      id: ["Floral", "Berry", "Segar & Ringan"],
+      en: ["Floral", "Berry", "Crisp & Bright"],
+    },
     temperature: "Iced",
   },
   {
     id: "ceremonial-matcha",
     name: "Uji Matcha Oat Latte",
     category: "Non-Coffee",
+    optionPreset: "drink",
     price: 33000,
     priceLabel: "IDR 33K",
-    description:
-      "Ceremonial-grade Uji matcha whisked by hand with a bamboo chasen and folded into creamy oat milk.",
-    notes: ["Umami", "Creamy", "Earthy Sweet"],
+    description: {
+      id: "Matcha Uji ceremonial yang dikocok manual dengan bamboo chasen lalu dipadukan susu oat yang creamy.",
+      en: "Ceremonial-grade Uji matcha whisked by hand with a bamboo chasen and folded into creamy oat milk.",
+    },
+    notes: {
+      id: ["Umami", "Creamy", "Earthy Manis"],
+      en: ["Umami", "Creamy", "Earthy Sweet"],
+    },
     temperature: "Hot / Iced",
   },
   {
     id: "cascara-spiced-tonic",
     name: "Cascara & Lemon Herb Cooler",
     category: "Non-Coffee",
+    optionPreset: "drink",
     price: 27000,
     priceLabel: "IDR 27K",
-    description:
-      "Sun-dried coffee cherry husk infusion balanced with fresh-squeezed lemon and crisp sparkling water.",
-    notes: ["Tamarind", "Zesty Lemon", "Sparkling"],
+    description: {
+      id: "Seduhan kulit ceri kopi kering yang dipadu perasan lemon segar dan air soda dingin yang menyegarkan.",
+      en: "Sun-dried coffee cherry husk infusion balanced with fresh-squeezed lemon and crisp sparkling water.",
+    },
+    notes: {
+      id: ["Asam Jawa", "Lemon Segar", "Bersoda"],
+      en: ["Tamarind", "Zesty Lemon", "Sparkling"],
+    },
     temperature: "Iced",
   },
   {
     id: "butter-croissant-kaya",
     name: "Warm Croissant & Medan Kaya",
     category: "Light Bites",
+    optionPreset: "food-pastry",
     price: 29000,
     priceLabel: "IDR 29K",
-    description:
-      "Flaky, layered butter croissant baked warm to order and served with house-made pandan coconut jam.",
-    notes: ["Flaky Butter", "Pandan Kaya", "Warm"],
+    description: {
+      id: "Croissant mentega berlapis yang dipanggang hangat saat dipesan dan disajikan bersama selai srikaya pandan rumahan.",
+      en: "Flaky, layered butter croissant baked warm to order and served with house-made pandan coconut jam.",
+    },
+    notes: {
+      id: ["Mentega Renyah", "Srikaya Pandan", "Hangat"],
+      en: ["Flaky Butter", "Pandan Kaya", "Warm"],
+    },
     temperature: "Hot",
   },
   {
     id: "truffle-cassava-fries",
     name: "Garlic Cassava & Roa Chili",
     category: "Light Bites",
+    optionPreset: "food-savory",
     price: 25000,
     priceLabel: "IDR 25K",
-    description:
-      "Tender-inside, crisp-outside golden cassava seasoned with aromatic garlic and served with smoky chili dip.",
-    notes: ["Savory Garlic", "Crispy Outside", "Sharing"],
+    description: {
+      id: "Singkong lembut di dalam dan renyah di luar dengan bumbu bawang putih harum, lengkap dengan cocolan sambal asap.",
+      en: "Tender-inside, crisp-outside golden cassava seasoned with aromatic garlic and served with smoky chili dip.",
+    },
+    notes: {
+      id: ["Gurih Bawang", "Renyah di Luar", "Porsi Sharing"],
+      en: ["Savory Garlic", "Crispy Outside", "Sharing"],
+    },
     temperature: "Hot",
+  },
+];
+
+// Ulasan asli dari Google Maps ManCafe
+const GOOGLE_REVIEWS: GoogleReview[] = [
+  {
+    id: "joditya-ruben-nadeak",
+    author: "Joditya Ruben Nadeak",
+    meta: {
+      id: "Local Guide · 194 ulasan",
+      en: "Local Guide · 194 reviews",
+    },
+    rating: 5,
+    date: {
+      id: "4 bulan lalu",
+      en: "4 months ago",
+    },
+    quote: {
+      id: "Mantap kopinya, makanannya juga top. Tempatnya enak buat ngumpul²",
+      en: "Great coffee, and the food is top-notch too. Nice place to hang out.",
+    },
+  },
+  {
+    id: "rini-endang",
+    author: "Rini Endang",
+    meta: {
+      id: "3 ulasan · 4 foto",
+      en: "3 reviews · 4 photos",
+    },
+    rating: 5,
+    date: {
+      id: "3 bulan lalu",
+      en: "3 months ago",
+    },
+    quote: {
+      id: "menu makanan disini enak² dan termasuk murah utk level cafe. best seller menrt aku mitiaw, ayam geprek, pisang goreng coklat dll cak Kelen tes laa kl kesana.",
+      en: "The food menu here is really tasty and quite affordable for a café. My best-seller picks are mitiaw, ayam geprek, chocolate fried banana, and more—definitely give them a try when you visit.",
+    },
+  },
+  {
+    id: "ismail-marzuki",
+    author: "Ismail Marzuki",
+    meta: {
+      id: "Local Guide · 65 ulasan",
+      en: "Local Guide · 65 reviews",
+    },
+    rating: 5,
+    date: {
+      id: "Diedit setahun lalu",
+      en: "Edited a year ago",
+    },
+    quote: {
+      id: "tempat nya cozy dan keren untuk ngopi, jual biji kopi panggang spesialty juga dengan harga yang terjangkau.. buat coffee lovers cocok nih",
+      en: "Cozy and cool spot to grab coffee, and they also sell specialty roasted coffee beans at affordable prices. Great fit for coffee lovers.",
+    },
   },
 ];
 
@@ -277,9 +758,18 @@ const CATEGORIES: MenuCategory[] = [
   "Light Bites",
 ];
 
-const GUEST_OPTIONS = ["1 Guest", "2 Guests", "3 – 4 Guests", "5+ Guests"];
-
 const QUICK_CLOCK_SLOTS = ["11:00", "15:00", "19:30", "21:00"];
+
+function createDefaultCartEntry(item: MenuItem): CartEntry {
+  return {
+    quantity: 1,
+    temp: item.temperature === "Hot" ? "hot" : "iced",
+    sugar: "normal",
+    ice: "normal",
+    foodTags: [],
+    note: "",
+  };
+}
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -294,6 +784,61 @@ function getPlus30MinsClock(): string {
   const hours = String(target.getHours()).padStart(2, "0");
   const minutes = String(target.getMinutes()).padStart(2, "0");
   return `${hours}:${minutes}`;
+}
+
+function formatCompactK(price: number): string {
+  const k = price / 1000;
+  return `IDR ${Number.isInteger(k) ? k : k.toFixed(1)}K`;
+}
+
+function formatEntrySpecs(
+  item: MenuItem,
+  entry: CartEntry,
+  lang: Lang,
+): string {
+  const tMenu = UI_COPY[lang].menu;
+  const parts: string[] = [];
+
+  if (item.optionPreset === "drink") {
+    if (item.temperature === "Hot / Iced") {
+      parts.push(entry.temp === "iced" ? tMenu.tempIced : tMenu.tempHot);
+    }
+    const sugarLabel =
+      entry.sugar === "less"
+        ? tMenu.sugarLess
+        : entry.sugar === "no"
+          ? tMenu.sugarNo
+          : tMenu.sugarNormal;
+    parts.push(sugarLabel);
+
+    const isServedIced =
+      item.temperature === "Iced" ||
+      (item.temperature === "Hot / Iced" && entry.temp === "iced");
+    if (isServedIced) {
+      parts.push(entry.ice === "less" ? tMenu.iceLess : tMenu.iceNormal);
+    }
+  } else {
+    entry.foodTags.forEach((tag) => {
+      parts.push(tMenu.foodTags[tag]);
+    });
+  }
+
+  const trimmedNote = entry.note.trim();
+  const specsStr = parts.join(", ");
+  if (specsStr && trimmedNote) {
+    return `${specsStr} | ${tMenu.noteWaPrefix}: ${trimmedNote}`;
+  }
+  if (trimmedNote) {
+    return `${tMenu.noteWaPrefix}: ${trimmedNote}`;
+  }
+  return specsStr;
+}
+
+function getTempDisplay(temp: MenuItem["temperature"], lang: Lang): string {
+  const tMenu = UI_COPY[lang].menu;
+  if (temp === "Iced") return tMenu.tempIced;
+  if (temp === "Hot") return tMenu.tempHot;
+  return tMenu.tempBoth;
 }
 
 function detectLightSurface(el: Element | null): boolean {
@@ -320,234 +865,282 @@ function detectLightSurface(el: Element | null): boolean {
 }
 
 // ============================================================================
-// 2. REALISTIC ROASTED COFFEE BEAN SVG + CENTERED CROSSHAIR CURSOR
+// 2. HIGH-CRAFT ROASTED ARABICA BEAN SVG + CENTERED CROSSHAIR + GLOBAL GLOW
 // ============================================================================
 
 function CoffeeBeanIcon({ className = "" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 100 130"
+      viewBox="0 0 100 132"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
       <defs>
-        {/* Outer bean silhouette clip */}
-        <clipPath id="mancafe-bean-clip">
-          <path d="M51 7 C47 7 44 5 39 7 C20 15 9 38 9 65 C9 93 22 117 42 123 C45 124 47 122 49 120 C52 123 55 125 60 123 C79 115 91 92 91 64 C91 35 78 13 59 7 C55 6 53 7 51 7 Z" />
+        <clipPath id="mc-bean-clip">
+          <path d="M49.5 10.5 C43.5 7 34 8.5 25 16.5 C13.5 27 8.5 46 8.5 67 C8.5 89 14.5 107 26.5 117.5 C35 124.5 43.5 125 49.5 121.8 C55 125 64 124.5 73 117 C85.5 106 91.5 88 91.5 65 C91.5 44 85 26 73 16 C63.5 8 55 7 49.5 10.5 Z" />
         </clipPath>
 
-        {/* Left lobe warm studio key-light gradient */}
-        <radialGradient id="mancafe-bean-left" cx="30%" cy="38%" r="58%">
-          <stop offset="0%" stopColor="#C47D4B" />
-          <stop offset="32%" stopColor="#9A562E" />
-          <stop offset="68%" stopColor="#623018" />
-          <stop offset="100%" stopColor="#261007" />
+        <radialGradient id="mc-bean-left-grad" cx="28%" cy="38%" r="64%">
+          <stop offset="0%" stopColor="#CC8958" />
+          <stop offset="28%" stopColor="#A56035" />
+          <stop offset="62%" stopColor="#6B361B" />
+          <stop offset="88%" stopColor="#3B190B" />
+          <stop offset="100%" stopColor="#210C05" />
         </radialGradient>
 
-        {/* Right lobe slightly deeper roasted gradient */}
-        <radialGradient id="mancafe-bean-right" cx="72%" cy="44%" r="54%">
-          <stop offset="0%" stopColor="#B36E3F" />
-          <stop offset="38%" stopColor="#854623" />
-          <stop offset="74%" stopColor="#522612" />
-          <stop offset="100%" stopColor="#210D06" />
+        <radialGradient id="mc-bean-right-grad" cx="72%" cy="42%" r="60%">
+          <stop offset="0%" stopColor="#B87446" />
+          <stop offset="32%" stopColor="#8A4B27" />
+          <stop offset="66%" stopColor="#562813" />
+          <stop offset="90%" stopColor="#321409" />
+          <stop offset="100%" stopColor="#1B0A04" />
         </radialGradient>
 
-        {/* Soft top-left specular oil sheen */}
-        <radialGradient id="mancafe-bean-sheen" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#E6B283" stopOpacity="0.48" />
-          <stop offset="60%" stopColor="#C98856" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#C98856" stopOpacity="0" />
+        <radialGradient id="mc-bean-oil-sheen" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#F0C298" stopOpacity="0.46" />
+          <stop offset="52%" stopColor="#CF8E5B" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#CF8E5B" stopOpacity="0" />
         </radialGradient>
 
-        {/* Golden-amber silverskin / chaff gradient inside center crease */}
         <linearGradient
-          id="mancafe-bean-chaff"
+          id="mc-bean-rim-right"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="0%"
+        >
+          <stop offset="0%" stopColor="#D7996B" stopOpacity="0" />
+          <stop offset="100%" stopColor="#D7996B" stopOpacity="0.34" />
+        </linearGradient>
+
+        <linearGradient
+          id="mc-bean-chaff-grad"
           x1="0%"
           y1="0%"
           x2="0%"
           y2="100%"
         >
-          <stop offset="0%" stopColor="#7A3E14" stopOpacity="0.2" />
-          <stop offset="22%" stopColor="#D68E3B" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#F0B55E" stopOpacity="0.9" />
-          <stop offset="76%" stopColor="#C47427" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#6D3612" stopOpacity="0.2" />
+          <stop offset="0%" stopColor="#7A3E14" stopOpacity="0.1" />
+          <stop offset="18%" stopColor="#C98033" stopOpacity="0.92" />
+          <stop offset="48%" stopColor="#F0B860" stopOpacity="0.98" />
+          <stop offset="76%" stopColor="#BA6B22" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#5B2B0E" stopOpacity="0.1" />
         </linearGradient>
 
-        {/* Perimeter ambient shadow vignette */}
-        <radialGradient id="mancafe-bean-vignette" cx="50%" cy="48%" r="54%">
-          <stop offset="65%" stopColor="#1B0A04" stopOpacity="0" />
-          <stop offset="100%" stopColor="#140602" stopOpacity="0.72" />
+        <radialGradient id="mc-bean-vignette" cx="50%" cy="48%" r="54%">
+          <stop offset="62%" stopColor="#1A0903" stopOpacity="0" />
+          <stop offset="88%" stopColor="#180702" stopOpacity="0.42" />
+          <stop offset="100%" stopColor="#110401" stopOpacity="0.78" />
         </radialGradient>
       </defs>
 
-      {/* Base dark roasted shell */}
       <path
-        d="M51 7 C47 7 44 5 39 7 C20 15 9 38 9 65 C9 93 22 117 42 123 C45 124 47 122 49 120 C52 123 55 125 60 123 C79 115 91 92 91 64 C91 35 78 13 59 7 C55 6 53 7 51 7 Z"
-        fill="#240E06"
+        d="M49.5 10.5 C43.5 7 34 8.5 25 16.5 C13.5 27 8.5 46 8.5 67 C8.5 89 14.5 107 26.5 117.5 C35 124.5 43.5 125 49.5 121.8 C55 125 64 124.5 73 117 C85.5 106 91.5 88 91.5 65 C91.5 44 85 26 73 16 C63.5 8 55 7 49.5 10.5 Z"
+        fill="#220D05"
       />
 
-      <g clipPath="url(#mancafe-bean-clip)">
-        {/* Left & right roasted lobes */}
-        <rect
-          x="0"
-          y="0"
-          width="54"
-          height="130"
-          fill="url(#mancafe-bean-left)"
+      <g clipPath="url(#mc-bean-clip)">
+        <path
+          d="M51 0 L51 9 C47.5 22 44.5 36 45 50 C45.5 62 48 70 48.6 81 C49.2 92 48 106 48.2 123 L48.2 132 L0 132 L0 0 Z"
+          fill="url(#mc-bean-left-grad)"
         />
-        <rect
-          x="46"
-          y="0"
-          width="54"
-          height="130"
-          fill="url(#mancafe-bean-right)"
+        <path
+          d="M50 0 L50 9 C51.2 21 51.6 33 52.4 46 C53.4 58 55 69 54.4 82 C53.6 97 50.4 113 48 123 L48 132 L100 132 L100 0 Z"
+          fill="url(#mc-bean-right-grad)"
         />
 
-        {/* Subtle glossy highlights on both lobes */}
         <ellipse
-          cx="29"
-          cy="46"
+          cx="28.5"
+          cy="47"
           rx="14"
-          ry="28"
-          transform="rotate(-8 29 46)"
-          fill="url(#mancafe-bean-sheen)"
+          ry="31"
+          transform="rotate(-9 28.5 47)"
+          fill="url(#mc-bean-oil-sheen)"
         />
         <ellipse
-          cx="73"
-          cy="52"
+          cx="73.5"
+          cy="51"
           rx="10"
-          ry="26"
-          transform="rotate(9 73 52)"
-          fill="url(#mancafe-bean-sheen)"
-          opacity="0.7"
+          ry="27"
+          transform="rotate(9 73.5 51)"
+          fill="url(#mc-bean-oil-sheen)"
+          opacity="0.62"
         />
 
-        {/* Delicate horizontal roast creases & skin ridges */}
+        <path
+          d="M78 24 C87 40 88 68 81 94 C77 104 72 111 68 114"
+          stroke="url(#mc-bean-rim-right)"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
+
         <g strokeLinecap="round" fill="none">
           <path
-            d="M16 40 C24 37 32 39 39 42"
-            stroke="#3B180A"
-            strokeWidth="1.8"
-            opacity="0.4"
+            d="M17 36 C25 33.5 33 35 40 38.5"
+            stroke="#361608"
+            strokeWidth="1.6"
+            opacity="0.34"
           />
           <path
-            d="M16 42 C24 39 32 41 39 44"
-            stroke="#CE9060"
+            d="M17 37.8 C25 35.3 33 36.8 40 40.3"
+            stroke="#D7996B"
             strokeWidth="0.9"
             opacity="0.22"
           />
           <path
-            d="M13 62 C22 59 31 61 40 65"
-            stroke="#361609"
+            d="M12.5 57 C21.5 54 31.5 56 41 60"
+            stroke="#311307"
             strokeWidth="2.1"
-            opacity="0.44"
-          />
-          <path
-            d="M13 64 C22 61 31 63 40 67"
-            stroke="#C98856"
-            strokeWidth="1"
-            opacity="0.2"
-          />
-          <path
-            d="M18 85 C27 83 34 84 41 88"
-            stroke="#321408"
-            strokeWidth="1.7"
-            opacity="0.38"
-          />
-          <path
-            d="M62 43 C70 40 77 41 83 45"
-            stroke="#341509"
-            strokeWidth="1.6"
-            opacity="0.36"
-          />
-          <path
-            d="M60 66 C69 63 78 65 86 69"
-            stroke="#2F1207"
-            strokeWidth="1.9"
             opacity="0.4"
           />
           <path
-            d="M60 68 C69 65 78 67 86 71"
-            stroke="#BF8050"
-            strokeWidth="0.9"
+            d="M12.5 59.1 C21.5 56.1 31.5 58.1 41 62.1"
+            stroke="#CE9060"
+            strokeWidth="0.95"
+            opacity="0.22"
+          />
+          <path
+            d="M14 77 C23 74.5 32.5 76.5 42 80"
+            stroke="#301207"
+            strokeWidth="1.8"
+            opacity="0.36"
+          />
+          <path
+            d="M14 78.8 C23 76.3 32.5 78.3 42 81.8"
+            stroke="#C98856"
+            strokeWidth="0.85"
             opacity="0.18"
           />
           <path
-            d="M58 88 C66 86 74 88 80 92"
-            stroke="#2D1107"
+            d="M20 97 C28.5 95 36 96.5 42.5 99.5"
+            stroke="#2B1006"
             strokeWidth="1.5"
+            opacity="0.3"
+          />
+
+          <path
+            d="M60 39 C68 36 76 37 83.5 41"
+            stroke="#321408"
+            strokeWidth="1.5"
+            opacity="0.32"
+          />
+          <path
+            d="M60 61 C69 58 78.5 60 86.5 64"
+            stroke="#2C1106"
+            strokeWidth="1.9"
+            opacity="0.38"
+          />
+          <path
+            d="M60 62.9 C69 59.9 78.5 61.9 86.5 65.9"
+            stroke="#C98856"
+            strokeWidth="0.85"
+            opacity="0.18"
+          />
+          <path
+            d="M59 83 C67.5 81 76 82.5 83.5 86"
+            stroke="#2A1006"
+            strokeWidth="1.6"
             opacity="0.34"
+          />
+          <path
+            d="M58 101 C65.5 99.5 72 100.5 77 103.5"
+            stroke="#240D05"
+            strokeWidth="1.4"
+            opacity="0.28"
           />
         </g>
 
-        {/* Soft recessed shadow along the center cleft */}
+        <g opacity="0.28">
+          <ellipse cx="26" cy="48" rx="1.4" ry="0.9" fill="#461E0D" />
+          <ellipse cx="33" cy="69" rx="1.2" ry="0.8" fill="#461E0D" />
+          <ellipse cx="22" cy="83" rx="1.5" ry="0.9" fill="#3B180A" />
+          <ellipse
+            cx="34"
+            cy="30"
+            rx="1.1"
+            ry="0.7"
+            fill="#E3AA79"
+            opacity="0.7"
+          />
+          <ellipse
+            cx="25"
+            cy="63"
+            rx="1.0"
+            ry="0.65"
+            fill="#E3AA79"
+            opacity="0.65"
+          />
+          <ellipse cx="67" cy="47" rx="1.2" ry="0.8" fill="#3B180A" />
+          <ellipse cx="75" cy="72" rx="1.5" ry="0.9" fill="#341408" />
+          <ellipse cx="68" cy="91" rx="1.3" ry="0.8" fill="#2E1107" />
+          <ellipse
+            cx="71"
+            cy="34"
+            rx="1.1"
+            ry="0.65"
+            fill="#D99C6B"
+            opacity="0.6"
+          />
+        </g>
+
         <path
-          d="M52 6 C46 28 45 47 49 64 C52 80 48 98 48 122"
-          stroke="#210B04"
-          strokeWidth="12"
+          d="M50.5 9 C46.5 28 45.5 48 49.5 66 C53.5 84 50.5 103 48.2 123"
+          stroke="#1D0903"
+          strokeWidth="12.5"
           strokeLinecap="round"
-          opacity="0.58"
+          opacity="0.52"
         />
 
-        {/* Deep central crevice */}
         <path
-          d="M52 6 C47 26 45 46 49 64 C52 81 48 99 48 122"
-          stroke="#100401"
-          strokeWidth="5.4"
-          strokeLinecap="round"
+          d="M50.5 9.5 C47.6 22 44.2 36 44.8 50 C45.4 62 47.6 70 48.3 81 C48.9 92 47.8 106 48 122.5 C50.4 113 53.8 97 54.6 82 C55.4 69 53.4 58 52.4 46 C51.6 33 51.4 20 50.5 9.5 Z"
+          fill="#0E0401"
         />
 
-        {/* Golden-amber silverskin / chaff ribbon tucked inside the crack */}
         <path
-          d="M50.5 22 L48.2 33 L50.6 41 L47.4 51 L51.4 61 L48.5 72 L50.9 82 L47.6 93 L49.6 105"
-          stroke="url(#mancafe-bean-chaff)"
-          strokeWidth="2.4"
+          d="M50.2 21 L48.3 31 L50.4 39 L47.4 49 L50.8 59 L48.9 69 L51.6 79 L49.4 90 L50.9 101 L48.6 111 L49.8 103 L52.4 91 L51.2 80 L53.1 69 L51.1 58 L52.2 48 L50.3 38 L51.4 29 Z"
+          fill="url(#mc-bean-chaff-grad)"
+          opacity="0.94"
+        />
+        <path
+          d="M50 24 L49.2 36 L50.8 46 L49.3 58 L51.5 70 L50.1 82 L51.2 94 L49.5 107"
+          stroke="#F7CE7E"
+          strokeWidth="1.05"
           strokeLinecap="round"
           strokeLinejoin="round"
-        />
-        <path
-          d="M51 30 L52.4 42 L50.2 52 L52.6 64 L50 76 L51.8 89"
-          stroke="#E5A24C"
-          strokeWidth="1"
-          strokeLinecap="round"
-          opacity="0.65"
+          opacity="0.72"
         />
 
-        {/* Subtle crisp catch-light along the inner cleft ridges */}
         <path
-          d="M46 15 C42 32 42 50 45 65 C47 80 44 96 44 114"
-          stroke="#CE9060"
-          strokeWidth="1.15"
+          d="M46.2 15 C42.8 32 42.6 50 45.2 66 C47.2 80 45.2 97 44.8 115"
+          stroke="#DE9F6D"
+          strokeWidth="1.25"
           strokeLinecap="round"
-          opacity="0.4"
+          opacity="0.46"
         />
         <path
-          d="M56 17 C52 34 52 50 55 66 C57 81 53 96 53 113"
-          stroke="#C28151"
-          strokeWidth="1"
+          d="M54.8 16 C52.8 33 54.4 51 55.6 67 C56.6 82 53.6 97 52.4 114"
+          stroke="#CA8858"
+          strokeWidth="1.05"
           strokeLinecap="round"
-          opacity="0.28"
+          opacity="0.34"
         />
 
-        {/* Perimeter rounded vignette */}
         <rect
           x="0"
           y="0"
           width="100"
-          height="130"
-          fill="url(#mancafe-bean-vignette)"
+          height="132"
+          fill="url(#mc-bean-vignette)"
         />
       </g>
 
-      {/* Hairline dark rim outline for crisp separation */}
       <path
-        d="M51 7 C47 7 44 5 39 7 C20 15 9 38 9 65 C9 93 22 117 42 123 C45 124 47 122 49 120 C52 123 55 125 60 123 C79 115 91 92 91 64 C91 35 78 13 59 7 C55 6 53 7 51 7 Z"
-        stroke="#1C0903"
-        strokeWidth="1.2"
-        opacity="0.65"
+        d="M49.5 10.5 C43.5 7 34 8.5 25 16.5 C13.5 27 8.5 46 8.5 67 C8.5 89 14.5 107 26.5 117.5 C35 124.5 43.5 125 49.5 121.8 C55 125 64 124.5 73 117 C85.5 106 91.5 88 91.5 65 C91.5 44 85 26 73 16 C63.5 8 55 7 49.5 10.5 Z"
+        stroke="#2C1207"
+        strokeWidth="1.25"
+        opacity="0.72"
       />
     </svg>
   );
@@ -562,16 +1155,18 @@ function CoffeeCursor() {
   const [isLightSurface, setIsLightSurface] = useState(false);
   const [ripples, setRipples] = useState<CoffeeRipple[]>([]);
 
-  const rawX = useMotionValue(-120);
-  const rawY = useMotionValue(-120);
+  const rawX = useMotionValue(-180);
+  const rawY = useMotionValue(-180);
   const ringX = useSpring(rawX, { stiffness: 360, damping: 28, mass: 0.45 });
   const ringY = useSpring(rawY, { stiffness: 360, damping: 28, mass: 0.45 });
+  const glowX = useSpring(rawX, { stiffness: 170, damping: 28, mass: 0.45 });
+  const glowY = useSpring(rawY, { stiffness: 170, damping: 28, mass: 0.45 });
 
   const lastTargetRef = useRef<Element | null>(null);
+  const isVisibleRef = useRef(false);
   const rippleIdRef = useRef(0);
   const rippleTimersRef = useRef<number[]>([]);
 
-  // Active strictly on desktop mouse/trackpad devices & respects reduced motion
   useEffect(() => {
     const pointerQuery = window.matchMedia(
       "(pointer: fine) and (hover: hover)",
@@ -592,7 +1187,6 @@ function CoffeeCursor() {
     };
   }, []);
 
-  // Toggle CSS cursor override class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (enabled) {
@@ -607,6 +1201,21 @@ function CoffeeCursor() {
 
   useEffect(() => {
     if (!enabled) return;
+
+    const show = () => {
+      if (!isVisibleRef.current) {
+        isVisibleRef.current = true;
+        setIsVisible(true);
+      }
+    };
+
+    const hide = () => {
+      if (isVisibleRef.current) {
+        isVisibleRef.current = false;
+        setIsVisible(false);
+      }
+      setIsPressed(false);
+    };
 
     const evaluateTarget = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return;
@@ -630,17 +1239,27 @@ function CoffeeCursor() {
         setIsLightSurface(detectLightSurface(target));
       } else {
         setIsInteractive(false);
+        setIsLightSurface(detectLightSurface(target));
       }
     };
 
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") {
-        setIsVisible(false);
+        hide();
         return;
       }
-      rawX.set(e.clientX);
-      rawY.set(e.clientY);
-      setIsVisible(true);
+      if (!isVisibleRef.current) {
+        rawX.jump(e.clientX);
+        rawY.jump(e.clientY);
+        ringX.jump(e.clientX);
+        ringY.jump(e.clientY);
+        glowX.jump(e.clientX);
+        glowY.jump(e.clientY);
+        show();
+      } else {
+        rawX.set(e.clientX);
+        rawY.set(e.clientY);
+      }
       evaluateTarget(e.target);
     };
 
@@ -664,7 +1283,7 @@ function CoffeeCursor() {
       const id = ++rippleIdRef.current;
 
       setRipples((prev) => [
-        ...prev.slice(-5),
+        ...prev.slice(-4),
         { id, x: e.clientX, y: e.clientY, isLight: rippleLight },
       ]);
 
@@ -691,16 +1310,6 @@ function CoffeeCursor() {
       });
     };
 
-    const handleMouseLeave = () => {
-      setIsVisible(false);
-      setIsPressed(false);
-    };
-
-    const handleBlur = () => {
-      setIsVisible(false);
-      setIsPressed(false);
-    };
-
     document.addEventListener("pointermove", handlePointerMove, {
       passive: true,
     });
@@ -709,20 +1318,20 @@ function CoffeeCursor() {
     });
     document.addEventListener("pointerup", handlePointerUp, { passive: true });
     document.addEventListener("click", handleClick, { passive: true });
-    document.addEventListener("mouseleave", handleMouseLeave);
-    window.addEventListener("blur", handleBlur);
+    document.addEventListener("mouseleave", hide);
+    window.addEventListener("blur", hide);
 
     return () => {
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("pointerup", handlePointerUp);
       document.removeEventListener("click", handleClick);
-      document.removeEventListener("mouseleave", handleMouseLeave);
-      window.removeEventListener("blur", handleBlur);
+      document.removeEventListener("mouseleave", hide);
+      window.removeEventListener("blur", hide);
       rippleTimersRef.current.forEach((timer) => window.clearTimeout(timer));
       rippleTimersRef.current = [];
     };
-  }, [enabled, rawX, rawY]);
+  }, [enabled, rawX, rawY, ringX, ringY, glowX, glowY]);
 
   if (!enabled) return null;
 
@@ -737,162 +1346,194 @@ function CoffeeCursor() {
   const tickColorClass = isLightSurface ? "bg-[#1C1613]/55" : "bg-[#FAF7F2]/60";
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden"
-    >
-      {/* Layer 1: Perfectly Centered Coffee-Drop Click Ripples */}
-      <AnimatePresence>
-        {ripples.map((ripple) => {
-          const rippleBorder = ripple.isLight
-            ? "border-[#9E5A36]"
-            : "border-[#DFA978]";
-
-          return (
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[40] overflow-hidden"
+      >
+        <motion.div
+          className="fixed top-0 left-0 pointer-events-none will-change-transform"
+          style={{ x: glowX, y: glowY }}
+        >
+          <div
+            className="absolute top-0 left-0 pointer-events-none"
+            style={{ transform: "translate(-50%, -50%)" }}
+          >
             <div
-              key={ripple.id}
-              className="fixed top-0 left-0 pointer-events-none"
-              style={{
-                transform: `translate3d(${ripple.x}px, ${ripple.y}px, 0)`,
-              }}
-            >
-              <div
-                className="absolute top-0 left-0 pointer-events-none"
-                style={{ transform: "translate(-50%, -50%)" }}
-              >
-                <motion.span
-                  initial={{ scale: 0.14, opacity: 0.72 }}
-                  animate={{ scale: 1, opacity: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.66, ease: EASE_EDITORIAL }}
-                  style={{ transformOrigin: "50% 50%" }}
-                  className={`block w-[78px] h-[78px] rounded-full border ${rippleBorder}`}
-                />
-              </div>
-              <div
-                className="absolute top-0 left-0 pointer-events-none"
-                style={{ transform: "translate(-50%, -50%)" }}
-              >
-                <motion.span
-                  initial={{ scale: 0.12, opacity: 0.48 }}
-                  animate={{ scale: 1, opacity: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    duration: 0.52,
-                    delay: 0.08,
-                    ease: EASE_EDITORIAL,
-                  }}
-                  style={{ transformOrigin: "50% 50%" }}
-                  className={`block w-[48px] h-[48px] rounded-full border ${rippleBorder}`}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </AnimatePresence>
-
-      {/* Layer 2: Smooth-Following Thin Crosshair Ring (Separate Centering Wrapper) */}
-      <motion.div
-        className="fixed top-0 left-0 pointer-events-none will-change-transform"
-        style={{ x: ringX, y: ringY }}
-      >
-        <div
-          className="absolute top-0 left-0 pointer-events-none"
-          style={{ transform: "translate(-50%, -50%)" }}
-        >
-          <motion.div
-            animate={{
-              width: isPressed ? 36 : isInteractive ? 58 : 44,
-              height: isPressed ? 36 : isInteractive ? 58 : 44,
-              opacity: showCursor ? 1 : 0,
-              scale: showCursor ? 1 : 0.78,
-            }}
-            transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-            style={{ transformOrigin: "50% 50%" }}
-            className={`relative block rounded-full border transition-colors duration-200 ${ringBorderClass}`}
-          >
-            {/* 4 Delicate Crosshair Ticks Locked to Exact Cardinal Centers */}
-            <span
-              className={`absolute w-[1px] h-[5px] transition-colors duration-200 ${tickColorClass}`}
-              style={{
-                top: "-6px",
-                left: "50%",
-                transform: "translateX(-50%)",
-              }}
-            />
-            <span
-              className={`absolute w-[1px] h-[5px] transition-colors duration-200 ${tickColorClass}`}
-              style={{
-                bottom: "-6px",
-                left: "50%",
-                transform: "translateX(-50%)",
-              }}
-            />
-            <span
-              className={`absolute h-[1px] w-[5px] transition-colors duration-200 ${tickColorClass}`}
-              style={{
-                left: "-6px",
-                top: "50%",
-                transform: "translateY(-50%)",
-              }}
-            />
-            <span
-              className={`absolute h-[1px] w-[5px] transition-colors duration-200 ${tickColorClass}`}
-              style={{
-                right: "-6px",
-                top: "50%",
-                transform: "translateY(-50%)",
-              }}
-            />
-          </motion.div>
-        </div>
-      </motion.div>
-
-      {/* Layer 3: Precision Realistic Roasted Coffee Bean (Separate Centering Wrapper) */}
-      <motion.div
-        className="fixed top-0 left-0 pointer-events-none will-change-transform"
-        style={{ x: rawX, y: rawY }}
-      >
-        <div
-          className="absolute top-0 left-0 pointer-events-none"
-          style={{ transform: "translate(-50%, -50%)" }}
-        >
-          <motion.div
-            animate={{
-              opacity: showCursor ? 1 : 0,
-              scale: !showCursor
-                ? 0.5
-                : isPressed
-                  ? 0.84
-                  : isInteractive
-                    ? 1.14
-                    : 1,
-              rotate: isInteractive ? 16 : -14,
-            }}
-            transition={{
-              opacity: { duration: 0.16 },
-              scale: { duration: 0.2, ease: EASE_EDITORIAL },
-              rotate: { duration: 0.55, ease: EASE_EDITORIAL },
-            }}
-            style={{ transformOrigin: "50% 50%" }}
-            className="w-[21px] h-[27px] flex items-center justify-center"
-          >
-            <CoffeeBeanIcon
-              className={`w-full h-full ${
-                isLightSurface
-                  ? "drop-shadow-[0_2px_3px_rgba(28,22,19,0.28)]"
-                  : "drop-shadow-[0_0_5px_rgba(223,169,120,0.42)]"
+              className={`w-[260px] h-[260px] rounded-full transition-opacity duration-300 ease-out ${
+                showCursor && !isLightSurface ? "opacity-100" : "opacity-0"
               }`}
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(223, 169, 120, 0.14) 0%, rgba(158, 90, 54, 0.055) 42%, transparent 72%)",
+              }}
             />
-          </motion.div>
-        </div>
-      </motion.div>
-    </div>
+            <div
+              className={`absolute inset-0 w-[260px] h-[260px] rounded-full transition-opacity duration-300 ease-out ${
+                showCursor && isLightSurface ? "opacity-100" : "opacity-0"
+              }`}
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(158, 90, 54, 0.09) 0%, rgba(200, 166, 130, 0.035) 44%, transparent 72%)",
+              }}
+            />
+          </div>
+        </motion.div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden"
+      >
+        <AnimatePresence>
+          {ripples.map((ripple) => {
+            const rippleBorder = ripple.isLight
+              ? "border-[#9E5A36]"
+              : "border-[#DFA978]";
+
+            return (
+              <div
+                key={ripple.id}
+                className="fixed top-0 left-0 pointer-events-none"
+                style={{
+                  transform: `translate3d(${ripple.x}px, ${ripple.y}px, 0)`,
+                }}
+              >
+                <div
+                  className="absolute top-0 left-0 pointer-events-none"
+                  style={{ transform: "translate(-50%, -50%)" }}
+                >
+                  <motion.span
+                    initial={{ scale: 0.14, opacity: 0.7 }}
+                    animate={{ scale: 1, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+                    style={{ transformOrigin: "50% 50%" }}
+                    className={`block w-[76px] h-[76px] rounded-full border ${rippleBorder}`}
+                  />
+                </div>
+                <div
+                  className="absolute top-0 left-0 pointer-events-none"
+                  style={{ transform: "translate(-50%, -50%)" }}
+                >
+                  <motion.span
+                    initial={{ scale: 0.12, opacity: 0.45 }}
+                    animate={{ scale: 1, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{
+                      duration: 0.52,
+                      delay: 0.08,
+                      ease: EASE_EDITORIAL,
+                    }}
+                    style={{ transformOrigin: "50% 50%" }}
+                    className={`block w-[46px] h-[46px] rounded-full border ${rippleBorder}`}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </AnimatePresence>
+
+        <motion.div
+          className="fixed top-0 left-0 pointer-events-none will-change-transform"
+          style={{ x: ringX, y: ringY }}
+        >
+          <div
+            className="absolute top-0 left-0 pointer-events-none"
+            style={{ transform: "translate(-50%, -50%)" }}
+          >
+            <motion.div
+              animate={{
+                width: isPressed ? 38 : isInteractive ? 60 : 46,
+                height: isPressed ? 38 : isInteractive ? 60 : 46,
+                opacity: showCursor ? 1 : 0,
+                scale: showCursor ? 1 : 0.78,
+              }}
+              transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+              style={{ transformOrigin: "50% 50%" }}
+              className={`relative block rounded-full border transition-colors duration-200 ${ringBorderClass}`}
+            >
+              <span
+                className={`absolute w-[1px] h-[5px] transition-colors duration-200 ${tickColorClass}`}
+                style={{
+                  top: "-6px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                }}
+              />
+              <span
+                className={`absolute w-[1px] h-[5px] transition-colors duration-200 ${tickColorClass}`}
+                style={{
+                  bottom: "-6px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                }}
+              />
+              <span
+                className={`absolute h-[1px] w-[5px] transition-colors duration-200 ${tickColorClass}`}
+                style={{
+                  left: "-6px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                }}
+              />
+              <span
+                className={`absolute h-[1px] w-[5px] transition-colors duration-200 ${tickColorClass}`}
+                style={{
+                  right: "-6px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                }}
+              />
+            </motion.div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          className="fixed top-0 left-0 pointer-events-none will-change-transform"
+          style={{ x: rawX, y: rawY }}
+        >
+          <div
+            className="absolute top-0 left-0 pointer-events-none"
+            style={{ transform: "translate(-50%, -50%)" }}
+          >
+            <motion.div
+              animate={{
+                opacity: showCursor ? 1 : 0,
+                scale: !showCursor
+                  ? 0.5
+                  : isPressed
+                    ? 0.85
+                    : isInteractive
+                      ? 1.14
+                      : 1,
+                rotate: isInteractive ? 16 : -14,
+              }}
+              transition={{
+                opacity: { duration: 0.16 },
+                scale: { duration: 0.2, ease: EASE_EDITORIAL },
+                rotate: { duration: 0.55, ease: EASE_EDITORIAL },
+              }}
+              style={{ transformOrigin: "50% 50%" }}
+              className="w-[22px] h-[29px] flex items-center justify-center"
+            >
+              <CoffeeBeanIcon
+                className={`w-full h-full ${
+                  isLightSurface
+                    ? "drop-shadow-[0_2px_3px_rgba(28,22,19,0.28)]"
+                    : "drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]"
+                }`}
+              />
+            </motion.div>
+          </div>
+        </motion.div>
+      </div>
+    </>
   );
 }
 
 // ============================================================================
-// 3. GSAP WORD-BY-WORD REVEAL COMPONENT
+// 3. GSAP WORD-BY-WORD REVEAL COMPONENT (SAFE ON LANGUAGE TOGGLE)
 // ============================================================================
 
 function SplitWords({
@@ -907,16 +1548,20 @@ function SplitWords({
   triggerOnScroll?: boolean;
 }) {
   const containerRef = useRef<HTMLHeadingElement>(null);
+  const hasRevealedRef = useRef(false);
   const words = useMemo(() => text.split(" "), [text]);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || hasRevealedRef.current) return;
 
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (prefersReduced) return;
+    if (prefersReduced) {
+      hasRevealedRef.current = true;
+      return;
+    }
 
     let ctx: gsap.Context | undefined;
     try {
@@ -936,24 +1581,27 @@ function SplitWords({
             opacity: 1,
             rotateX: 0,
             duration: 0.78,
-            stagger: 0.055,
+            stagger: 0.05,
             ease: "power3.out",
+            onStart: () => {
+              hasRevealedRef.current = true;
+            },
             ...(triggerOnScroll
               ? {
                   scrollTrigger: {
                     trigger: el,
-                    start: "top 88%",
+                    start: "top 90%",
                     once: true,
                   },
                 }
               : {
-                  delay: 0.12,
+                  delay: 0.1,
                 }),
           },
         );
       }, el);
     } catch {
-      // Fallback safely if GSAP context fails
+      hasRevealedRef.current = true;
     }
 
     return () => {
@@ -965,7 +1613,7 @@ function SplitWords({
     <Tag ref={containerRef} className={className}>
       {words.map((word, idx) => (
         <span
-          key={`${word}-${idx}`}
+          key={`${idx}-${word}`}
           className="inline-block overflow-hidden align-bottom pb-[0.08em] mr-[0.26em] last:mr-0"
         >
           <span className="gsap-word-inner inline-block will-change-transform">
@@ -1122,6 +1770,7 @@ function SafeImage({
 // ============================================================================
 
 export function App() {
+  const [lang, setLang] = useState<Lang>("id");
   const [scrolled, setScrolled] = useState(false);
   const [selectedPillarId, setSelectedPillarId] = useState<string>(
     HIGHLIGHT_PILLARS[0].id,
@@ -1133,92 +1782,58 @@ export function App() {
   const [moodTransitionKey, setMoodTransitionKey] = useState(0);
 
   const [activeCategory, setActiveCategory] = useState<MenuCategory>("All");
-  const [selectedIds, setSelectedIds] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Record<string, CartEntry>>({});
+  const [collapsedCustomIds, setCollapsedCustomIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [hideFloatingBar, setHideFloatingBar] = useState(false);
+
   const [copied, setCopied] = useState(false);
   const [intent, setIntent] = useState<VisitIntent>("wfc");
   const [guestName, setGuestName] = useState("");
-  const [guestCount, setGuestCount] = useState("2 Guests");
+  const [guestIndex, setGuestIndex] = useState(1);
 
-  // Flexible Arrival Day & Custom Clock State
   const [arrivalDayMode, setArrivalDayMode] = useState<ArrivalDayMode>("today");
   const [customDate, setCustomDate] = useState<string>(() => getTodayIsoDate());
   const [arrivalClock, setArrivalClock] = useState<string>("16:00");
 
-  // Interactive Grid + Cursor Spotlight state for #visit
-  const visitSectionRef = useRef<HTMLElement>(null);
-  const [visitGlowActive, setVisitGlowActive] = useState(false);
-  const visitMouseX = useMotionValue(0);
-  const visitMouseY = useMotionValue(0);
-  const visitGlowX = useSpring(visitMouseX, {
-    stiffness: 185,
-    damping: 26,
-    mass: 0.45,
-  });
-  const visitGlowY = useSpring(visitMouseY, {
-    stiffness: 185,
-    damping: 26,
-    mass: 0.45,
-  });
-
   const lenisRef = useRef<Lenis | null>(null);
   const heroBgRef = useRef<HTMLDivElement>(null);
+  const visitSectionRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
 
-  // Sync smooth spotlight coordinates into CSS variables on #visit (zero React re-renders)
+  const t = UI_COPY[lang];
+
   useEffect(() => {
-    const el = visitSectionRef.current;
-    if (!el) return;
+    document.documentElement.lang = lang;
+  }, [lang]);
 
-    const unsubX = visitGlowX.on("change", (v) => {
-      el.style.setProperty("--visit-mx", `${v}px`);
-    });
-    const unsubY = visitGlowY.on("change", (v) => {
-      el.style.setProperty("--visit-my", `${v}px`);
-    });
+  useEffect(() => {
+    const visitEl = visitSectionRef.current;
+    const footerEl = footerRef.current;
+    if (!visitEl && !footerEl) return;
 
-    return () => {
-      unsubX();
-      unsubY();
-    };
-  }, [visitGlowX, visitGlowY]);
+    const visibleTargets = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            visibleTargets.add(entry.target);
+          } else {
+            visibleTargets.delete(entry.target);
+          }
+        });
+        setHideFloatingBar(visibleTargets.size > 0);
+      },
+      { threshold: 0.1 },
+    );
 
-  const handleVisitPointerEnter = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === "touch") return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    visitMouseX.jump(x);
-    visitMouseY.jump(y);
-    visitGlowX.jump(x);
-    visitGlowY.jump(y);
-    e.currentTarget.style.setProperty("--visit-mx", `${x}px`);
-    e.currentTarget.style.setProperty("--visit-my", `${y}px`);
-    setVisitGlowActive(true);
-  };
+    if (visitEl) observer.observe(visitEl);
+    if (footerEl) observer.observe(footerEl);
 
-  const handleVisitPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === "touch") return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    if (!visitGlowActive) {
-      visitMouseX.jump(x);
-      visitMouseY.jump(y);
-      visitGlowX.jump(x);
-      visitGlowY.jump(y);
-      e.currentTarget.style.setProperty("--visit-mx", `${x}px`);
-      e.currentTarget.style.setProperty("--visit-my", `${y}px`);
-      setVisitGlowActive(true);
-      return;
-    }
-    visitMouseX.set(x);
-    visitMouseY.set(y);
-  };
+    return () => observer.disconnect();
+  }, []);
 
-  const handleVisitPointerLeave = () => {
-    setVisitGlowActive(false);
-  };
-
-  // Switch Day / Night with a pinpoint 0px expanding circle behind content
   const handleMoodSwitch = (nextMood: "morning" | "evening") => {
     if (nextMood === lightingMood) return;
     setBaseMood(lightingMood);
@@ -1226,7 +1841,6 @@ export function App() {
     setMoodTransitionKey((prev) => prev + 1);
   };
 
-  // Initialize Lenis Smooth Scroll + Gentle Desktop Parallax
   useEffect(() => {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -1235,7 +1849,7 @@ export function App() {
 
     const lenis = new Lenis({
       duration: 1.15,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      easing: (x: number) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
       smoothWheel: true,
     });
     lenisRef.current = lenis;
@@ -1283,6 +1897,16 @@ export function App() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const scrollToTarget = (targetId: string) => {
+    const targetEl = document.querySelector(targetId);
+    if (!targetEl) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(targetEl as HTMLElement, { offset: -88 });
+    } else {
+      targetEl.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   const scrollToSection = (
     e: React.MouseEvent<HTMLAnchorElement>,
     targetId: string,
@@ -1290,11 +1914,7 @@ export function App() {
     const targetEl = document.querySelector(targetId);
     if (!targetEl) return;
     e.preventDefault();
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetEl as HTMLElement, { offset: -88 });
-    } else {
-      targetEl.scrollIntoView({ behavior: "smooth" });
-    }
+    scrollToTarget(targetId);
   };
 
   const isEvening = lightingMood === "evening";
@@ -1309,37 +1929,39 @@ export function App() {
   }, [activeCategory]);
 
   const orderItems = useMemo(() => {
-    return Object.entries(selectedIds)
-      .filter(([, qty]) => qty > 0)
-      .map(([id, quantity]) => ({
+    return Object.entries(cart)
+      .filter(([, entry]) => entry.quantity > 0)
+      .map(([id, entry]) => ({
         item: MENU_ITEMS.find((m) => m.id === id)!,
-        quantity,
+        entry,
       }))
-      .filter((entry) => Boolean(entry.item));
-  }, [selectedIds]);
+      .filter((row) => Boolean(row.item));
+  }, [cart]);
 
   const totalSelectedCount = useMemo(
-    () => orderItems.reduce((acc, cur) => acc + cur.quantity, 0),
+    () => orderItems.reduce((acc, cur) => acc + cur.entry.quantity, 0),
     [orderItems],
   );
 
   const totalEstimate = useMemo(
     () =>
       orderItems.reduce(
-        (sum, entry) => sum + entry.item.price * entry.quantity,
+        (sum, row) => sum + row.item.price * row.entry.quantity,
         0,
       ),
     [orderItems],
   );
 
+  const activeGuestLabel = t.visit.guests[guestIndex] ?? t.visit.guests[1];
+
   const formattedArrivalDisplay = useMemo(() => {
-    let dayLabel = "Today";
+    let dayLabel: string = t.visit.days.today;
     if (arrivalDayMode === "tomorrow") {
-      dayLabel = "Tomorrow";
+      dayLabel = t.visit.days.tomorrow;
     } else if (arrivalDayMode === "custom" && customDate) {
       const parsed = new Date(`${customDate}T00:00:00`);
       if (!Number.isNaN(parsed.getTime())) {
-        dayLabel = parsed.toLocaleDateString("en-GB", {
+        dayLabel = parsed.toLocaleDateString(t.visit.dateLocale, {
           day: "numeric",
           month: "short",
           year: "numeric",
@@ -1348,53 +1970,127 @@ export function App() {
     }
     const cleanClock = arrivalClock.trim() || "16:00";
     return `${dayLabel}, ${cleanClock} WIB`;
-  }, [arrivalDayMode, customDate, arrivalClock]);
+  }, [
+    arrivalDayMode,
+    customDate,
+    arrivalClock,
+    t.visit.days,
+    t.visit.dateLocale,
+  ]);
 
   const formattedWhatsappMessage = useMemo(() => {
     const trimmedName = guestName.trim();
-    const guestLabel = trimmedName.length > 0 ? trimmedName : "ManCafe Guest";
-    const intentLabel =
-      intent === "wfc"
-        ? "WFC / Work Table Reservation"
-        : intent === "hangout"
-          ? "Casual Table Reservation"
-          : "Pickup Pre-Order";
+    const guestLabel =
+      trimmedName.length > 0 ? trimmedName : t.visit.guestFallback;
+    const intentLabel = t.visit.waIntentLabels[intent];
 
     const lines = [
-      `Hello *ManCafe Medan* 👋`,
-      `I'm *${guestLabel}* and would like to request a *${intentLabel}*:`,
+      t.visit.waHello,
+      t.visit.waIntro(guestLabel, intentLabel),
       ``,
-      `• Guests: ${guestCount}`,
-      `• Arrival: ${formattedArrivalDisplay}`,
+      `• ${t.visit.waGuests}: ${activeGuestLabel}`,
+      `• ${t.visit.waArrival}: ${formattedArrivalDisplay}`,
     ];
 
     if (orderItems.length > 0) {
-      lines.push(``, `*Selected Menu:*`);
-      orderItems.forEach(({ item, quantity }) => {
-        lines.push(`- ${item.name} (${quantity}x)`);
+      lines.push(``, t.visit.waMenuHeader);
+      orderItems.forEach(({ item, entry }) => {
+        lines.push(`- ${item.name} (${entry.quantity}x)`);
+        const specs = formatEntrySpecs(item, entry, lang);
+        if (specs) {
+          lines.push(`  ↳ ${specs}`);
+        }
       });
-      lines.push(`Est. Total: IDR ${totalEstimate.toLocaleString("en-US")}`);
+      lines.push(
+        `${t.visit.waTotal}: IDR ${totalEstimate.toLocaleString(
+          lang === "id" ? "id-ID" : "en-US",
+        )}`,
+      );
     }
 
-    lines.push(``, `Please confirm availability. Thank you!`);
+    lines.push(``, t.visit.waClosing);
     return lines.join("\n");
   }, [
     guestName,
     intent,
-    guestCount,
+    activeGuestLabel,
     formattedArrivalDisplay,
     orderItems,
     totalEstimate,
+    lang,
+    t.visit,
   ]);
 
   const whatsappUrl = `https://wa.me/${MANCAFE_INFO.whatsappNumber}?text=${encodeURIComponent(
     formattedWhatsappMessage,
   )}`;
 
-  const handleToggleItem = (item: MenuItem) => {
-    setSelectedIds((prev) => ({
+  const handleAddOrIncrement = (item: MenuItem) => {
+    setCart((prev) => {
+      const existing = prev[item.id];
+      if (existing) {
+        return {
+          ...prev,
+          [item.id]: { ...existing, quantity: existing.quantity + 1 },
+        };
+      }
+      return {
+        ...prev,
+        [item.id]: createDefaultCartEntry(item),
+      };
+    });
+    setCollapsedCustomIds((prev) => ({ ...prev, [item.id]: false }));
+  };
+
+  const handleDecrement = (itemId: string) => {
+    setCart((prev) => {
+      const existing = prev[itemId];
+      if (!existing) return prev;
+      if (existing.quantity <= 1) {
+        const next = { ...prev };
+        delete next[itemId];
+        return next;
+      }
+      return {
+        ...prev,
+        [itemId]: { ...existing, quantity: existing.quantity - 1 },
+      };
+    });
+  };
+
+  const updateCartEntry = (
+    itemId: string,
+    patch: Partial<Omit<CartEntry, "quantity">>,
+  ) => {
+    setCart((prev) => {
+      const existing = prev[itemId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [itemId]: { ...existing, ...patch },
+      };
+    });
+  };
+
+  const toggleFoodTag = (itemId: string, tag: FoodTag) => {
+    setCart((prev) => {
+      const existing = prev[itemId];
+      if (!existing) return prev;
+      const exists = existing.foodTags.includes(tag);
+      const nextTags = exists
+        ? existing.foodTags.filter((itemTag) => itemTag !== tag)
+        : [...existing.foodTags, tag];
+      return {
+        ...prev,
+        [itemId]: { ...existing, foodTags: nextTags },
+      };
+    });
+  };
+
+  const toggleCustomizerPanel = (itemId: string) => {
+    setCollapsedCustomIds((prev) => ({
       ...prev,
-      [item.id]: (prev[item.id] ?? 0) + 1,
+      [itemId]: !prev[itemId],
     }));
   };
 
@@ -1411,7 +2107,6 @@ export function App() {
 
   return (
     <div className="mancafe-editorial w-full min-h-screen overflow-x-clip bg-[#120E0B] text-[#F6F1E9] antialiased selection:bg-[#9E5A36] selection:text-[#FAF7F2]">
-      {/* Root Font, Editorial Typography, Interactive Visit Grid & Desktop Cursor Rules */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap');
         html {
@@ -1428,41 +2123,27 @@ export function App() {
           font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
         }
 
-        /* Visit section subtle architectural grid + interactive spotlight layers */
+        .mancafe-editorial h1,
+        .mancafe-editorial h2,
+        .mancafe-editorial h3,
+        .mancafe-editorial h4,
+        .mancafe-editorial h5,
+        .mancafe-editorial h6 {
+          text-wrap: balance;
+        }
+
+        .mancafe-editorial p {
+          text-wrap: pretty;
+        }
+
         .visit-grid-base {
           background-image:
+            radial-gradient(circle at 0.5px 0.5px, rgba(223, 169, 120, 0.22) 1px, transparent 1.6px),
             linear-gradient(to right, rgba(223, 169, 120, 0.085) 1px, transparent 1px),
             linear-gradient(to bottom, rgba(223, 169, 120, 0.085) 1px, transparent 1px);
           background-size: 44px 44px;
           mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
           -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
-        }
-        .visit-grid-glow {
-          background-image:
-            radial-gradient(circle at 0.5px 0.5px, rgba(250, 247, 242, 0.72) 1px, transparent 1.7px),
-            linear-gradient(to right, rgba(223, 169, 120, 0.42) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(223, 169, 120, 0.42) 1px, transparent 1px);
-          background-size: 44px 44px;
-          mask-image: radial-gradient(
-            300px circle at var(--visit-mx, 50%) var(--visit-my, 50%),
-            black 0%,
-            rgba(0, 0, 0, 0.45) 42%,
-            transparent 78%
-          );
-          -webkit-mask-image: radial-gradient(
-            300px circle at var(--visit-mx, 50%) var(--visit-my, 50%),
-            black 0%,
-            rgba(0, 0, 0, 0.45) 42%,
-            transparent 78%
-          );
-        }
-        .visit-spotlight {
-          background: radial-gradient(
-            520px circle at var(--visit-mx, 50%) var(--visit-my, 50%),
-            rgba(223, 169, 120, 0.22),
-            rgba(158, 90, 54, 0.11) 36%,
-            transparent 72%
-          );
         }
 
         @media (pointer: fine) and (hover: hover) {
@@ -1487,7 +2168,6 @@ export function App() {
         }
       `}</style>
 
-      {/* Adaptive Realistic Coffee Bean Crosshair + Click Ripple (Desktop Only) */}
       <CoffeeCursor />
 
       {/* ==================== RESPONSIVE ARCHITECTURAL NAVBAR ==================== */}
@@ -1498,108 +2178,147 @@ export function App() {
             : "bg-[#120E0B]/85 backdrop-blur-sm border-white/5"
         }`}
       >
-        <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto h-[4.75rem] sm:h-[5rem] flex items-center justify-between gap-[1rem]">
+        <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto h-[4.5rem] sm:h-[5rem] flex items-center justify-between gap-[0.5rem] sm:gap-[1rem]">
           <a
             href="#home"
             onClick={(e) => scrollToSection(e, "#home")}
-            className="inline-flex items-center gap-[0.65rem] sm:gap-[0.75rem] group shrink-0"
+            className="inline-flex items-center gap-[0.5rem] sm:gap-[0.75rem] group shrink-0"
           >
             <ManCafeLogo
               clipId="navbar-logo-clip"
-              className="w-[2.15rem] h-[2.15rem] sm:w-[2.5rem] sm:h-[2.5rem] shrink-0 transition-transform duration-300 group-hover:scale-105"
+              className="w-[1.95rem] h-[1.95rem] sm:w-[2.5rem] sm:h-[2.5rem] shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="font-serif text-[1.65rem] sm:text-[2rem] font-semibold tracking-tight text-[#FAF7F2] group-hover:text-[#DFA978] transition-colors">
+            <span className="font-serif text-[1.4rem] sm:text-[2rem] font-semibold tracking-tight text-[#FAF7F2] group-hover:text-[#DFA978] transition-colors">
               {MANCAFE_INFO.brandName}
             </span>
           </a>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-[2.5rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] text-[#EAE1D3]/80">
+          <nav className="hidden md:flex items-center gap-[2rem] lg:gap-[2.25rem] text-[0.75rem] font-medium uppercase tracking-[0.16em] text-[#EAE1D3]/80">
             <a
               href="#home"
               onClick={(e) => scrollToSection(e, "#home")}
               className="hover:text-[#DFA978] transition-colors"
             >
-              Home
+              {t.nav.home}
             </a>
             <a
               href="#highlights"
               onClick={(e) => scrollToSection(e, "#highlights")}
               className="hover:text-[#DFA978] transition-colors"
             >
-              Highlights
+              {t.nav.highlights}
             </a>
             <a
               href="#menu"
               onClick={(e) => scrollToSection(e, "#menu")}
               className="hover:text-[#DFA978] transition-colors"
             >
-              Menu
+              {t.nav.menu}
+            </a>
+            <a
+              href="#reviews"
+              onClick={(e) => scrollToSection(e, "#reviews")}
+              className="hover:text-[#DFA978] transition-colors"
+            >
+              {t.nav.reviews}
             </a>
             <a
               href="#visit"
               onClick={(e) => scrollToSection(e, "#visit")}
               className="hover:text-[#DFA978] transition-colors"
             >
-              Visit
+              {t.nav.visit}
             </a>
           </nav>
 
-          <motion.a
-            href="#visit"
-            onClick={(e) => scrollToSection(e, "#visit")}
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.97 }}
-            className="inline-flex items-center justify-center gap-[0.5rem] bg-[#9E5A36] hover:bg-[#B56A42] text-[#FAF7F2] px-[1rem] sm:px-[1.25rem] py-[0.65rem] sm:py-[0.75rem] min-h-[2.625rem] text-[0.6875rem] sm:text-[0.75rem] font-medium uppercase tracking-[0.15em] rounded-[2px] transition-colors shrink-0"
-          >
-            <span>
-              {totalSelectedCount > 0
-                ? `Order (${totalSelectedCount})`
-                : "Reserve Table"}
-            </span>
-          </motion.a>
+          <div className="flex items-center gap-[0.45rem] sm:gap-[0.75rem] shrink-0">
+            <div
+              role="group"
+              aria-label={t.nav.langAria}
+              className="inline-flex items-center border border-white/15 bg-[#1C1613] rounded-[2px] p-[0.15rem] shrink-0"
+            >
+              {(["id", "en"] as const).map((code) => {
+                const isActive = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    aria-pressed={isActive}
+                    className={`px-[0.45rem] sm:px-[0.55rem] py-[0.3rem] text-[0.625rem] sm:text-[0.6875rem] font-mono font-medium uppercase tracking-wider rounded-[1px] transition-colors ${
+                      isActive
+                        ? "bg-[#FAF7F2] text-[#120E0B]"
+                        : "text-[#D6C8B4]/65 hover:text-[#FAF7F2]"
+                    }`}
+                  >
+                    {code.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+
+            <motion.a
+              href="#visit"
+              onClick={(e) => scrollToSection(e, "#visit")}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              className="inline-flex items-center justify-center gap-[0.4rem] bg-[#9E5A36] hover:bg-[#B56A42] text-[#FAF7F2] px-[0.7rem] sm:px-[1.25rem] py-[0.58rem] sm:py-[0.75rem] min-h-[2.4rem] sm:min-h-[2.625rem] text-[0.625rem] sm:text-[0.75rem] font-medium uppercase tracking-[0.12em] sm:tracking-[0.15em] rounded-[2px] transition-colors shrink-0"
+            >
+              <span>
+                {totalSelectedCount > 0
+                  ? `${t.nav.orderPrefix} (${totalSelectedCount})`
+                  : t.nav.reserve}
+              </span>
+            </motion.a>
+          </div>
         </div>
 
-        {/* Mobile Quick-Jump Strip */}
         <nav
           aria-label="Mobile navigation"
           className="md:hidden w-full border-t border-white/10 bg-[#120E0B]/95"
         >
-          <div className="w-[92%] mx-auto py-[0.55rem] flex items-center justify-between gap-[0.5rem] text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#EAE1D3]/80">
+          <div className="w-[92%] mx-auto py-[0.5rem] flex items-center justify-between gap-[0.35rem] text-[0.625rem] sm:text-[0.6875rem] font-mono uppercase tracking-[0.08em] text-[#EAE1D3]/80">
             <a
               href="#home"
               onClick={(e) => scrollToSection(e, "#home")}
-              className="py-[0.25rem] hover:text-[#DFA978] transition-colors"
+              className="py-[0.2rem] hover:text-[#DFA978] transition-colors"
             >
-              Home
+              {t.nav.home}
             </a>
             <a
               href="#highlights"
               onClick={(e) => scrollToSection(e, "#highlights")}
-              className="py-[0.25rem] hover:text-[#DFA978] transition-colors"
+              className="py-[0.2rem] hover:text-[#DFA978] transition-colors"
             >
-              Highlights
+              {t.nav.highlights}
             </a>
             <a
               href="#menu"
               onClick={(e) => scrollToSection(e, "#menu")}
-              className="py-[0.25rem] hover:text-[#DFA978] transition-colors"
+              className="py-[0.2rem] hover:text-[#DFA978] transition-colors"
             >
-              Menu
+              {t.nav.menu}
+            </a>
+            <a
+              href="#reviews"
+              onClick={(e) => scrollToSection(e, "#reviews")}
+              className="py-[0.2rem] hover:text-[#DFA978] transition-colors"
+            >
+              {t.nav.reviews}
             </a>
             <a
               href="#visit"
               onClick={(e) => scrollToSection(e, "#visit")}
-              className="py-[0.25rem] text-[#DFA978] font-medium"
+              className="py-[0.2rem] text-[#DFA978] font-medium"
             >
-              Visit &amp; Map
+              {t.nav.visit}
             </a>
           </div>
         </nav>
       </header>
 
       <main className="w-full">
-        {/* ==================== 1. FULL-SCREEN HERO (UN-ZOOMED MOBILE FRAMING) ==================== */}
+        {/* ==================== 1. FULL-SCREEN HERO ==================== */}
         <section
           id="home"
           className="relative w-[100vw] min-h-[78svh] sm:min-h-[88vh] flex items-center overflow-hidden bg-[#120E0B]"
@@ -1633,12 +2352,12 @@ export function App() {
                 transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
                 className="text-[0.75rem] font-mono uppercase tracking-[0.26em] text-[#DFA978]"
               >
-                Welcome to ManCafe
+                {t.hero.eyebrow}
               </motion.p>
 
               <SplitWords
                 as="h1"
-                text="Warm Brews, Quiet Spaces."
+                text={t.hero.title}
                 triggerOnScroll={false}
                 className="mt-[1rem] font-serif text-[clamp(2.5rem,8vw,4.5rem)] font-semibold leading-[1.05] tracking-tight text-[#FAF7F2]"
               />
@@ -1646,26 +2365,16 @@ export function App() {
               <motion.p
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.8,
-                  delay: 0.35,
-                  ease: EASE_EDITORIAL,
-                }}
+                transition={{ duration: 0.8, delay: 0.3, ease: EASE_EDITORIAL }}
                 className="mt-[1.35rem] text-[1rem] sm:text-[1.125rem] text-[#EAE1D3]/85 leading-relaxed font-light w-full max-w-[32rem]"
               >
-                A welcoming neighborhood coffee house in Medan Deli—crafted for
-                unhurried brews, focused laptop sessions, or late-evening
-                catch-ups.
+                {t.hero.subtitle}
               </motion.p>
 
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.8,
-                  delay: 0.45,
-                  ease: EASE_EDITORIAL,
-                }}
+                transition={{ duration: 0.8, delay: 0.4, ease: EASE_EDITORIAL }}
                 className="mt-[2.25rem] flex flex-col sm:flex-row items-stretch sm:items-center gap-[0.875rem] sm:gap-[1rem] w-full sm:w-auto"
               >
                 <motion.a
@@ -1673,9 +2382,9 @@ export function App() {
                   onClick={(e) => scrollToSection(e, "#visit")}
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center bg-[#9E5A36] hover:bg-[#B56A42] text-[#FAF7F2] px-[1.75rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] rounded-[2px] transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center bg-[#B35622] hover:bg-[#C6632C] text-[#FAF7F2] px-[2.25rem] sm:px-[2.6rem] py-[1.15rem] sm:py-[1.3rem] min-h-[3.5rem] sm:min-h-[3.85rem] text-[0.875rem] sm:text-[0.9375rem] font-semibold uppercase tracking-[0.16em] rounded-[2px] ring-1 ring-[#F0C298]/55 shadow-[0_12px_32px_rgba(179,86,34,0.45)] hover:shadow-[0_16px_42px_rgba(198,99,44,0.58)] transition-all duration-200"
                 >
-                  Reserve a Table
+                  {t.hero.ctaPrimary}
                 </motion.a>
 
                 <motion.a
@@ -1685,14 +2394,14 @@ export function App() {
                   whileTap={{ scale: 0.98 }}
                   className="w-full sm:w-auto inline-flex items-center justify-center bg-[#FAF7F2] hover:bg-[#EAE1D3] text-[#120E0B] px-[1.75rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] rounded-[2px] transition-colors"
                 >
-                  Explore Highlights
+                  {t.hero.ctaSecondary}
                 </motion.a>
               </motion.div>
             </div>
           </div>
         </section>
 
-        {/* ==================== 2. SMOOTH PINPOINT-TO-FULL RADIAL CIRCLE DAY / NIGHT SHOWCASE ==================== */}
+        {/* ==================== 2. DAY / NIGHT HIGHLIGHTS ==================== */}
         <section
           id="highlights"
           data-cursor-theme={isEvening ? "dark" : "light"}
@@ -1700,7 +2409,6 @@ export function App() {
             baseMood === "evening" ? "bg-[#17120E]" : "bg-[#FAF7F2]"
           } ${isEvening ? "text-[#F6F1E9]" : "text-[#1C1613]"}`}
         >
-          {/* Pinpoint (0px) -> Smoothly Expanding Center Circle Behind Content */}
           <motion.div
             key={moodTransitionKey}
             aria-hidden="true"
@@ -1725,7 +2433,7 @@ export function App() {
               <div className="w-full max-w-[32rem]">
                 <SplitWords
                   as="h2"
-                  text="Built around comfort, convenience, and unhurried stays."
+                  text={t.highlights.title}
                   className={`mt-0 font-serif text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.12] transition-colors duration-700 ease-out ${
                     isEvening ? "text-[#FAF7F2]" : "text-[#1C1613]"
                   }`}
@@ -1738,16 +2446,13 @@ export function App() {
                 />
               </div>
 
-              {/* Day / Night Mode Switcher */}
               <div className="flex flex-col sm:items-end gap-[0.625rem] w-full sm:w-auto">
                 <span
                   className={`text-[0.75rem] font-mono tracking-wide transition-colors duration-700 ease-out ${
                     isEvening ? "text-[#D6C8B4]/70" : "text-[#1C1613]/65"
                   }`}
                 >
-                  {isEvening
-                    ? "05:00 PM – 11:00 PM • Warm Pendant Glow"
-                    : "09:00 AM – 04:00 PM • Natural Daylight"}
+                  {isEvening ? t.highlights.nightMeta : t.highlights.dayMeta}
                 </span>
 
                 <div
@@ -1767,7 +2472,7 @@ export function App() {
                     }`}
                   >
                     <Sun className="w-[0.875rem] h-[0.875rem] text-[#9E5A36] shrink-0" />
-                    <span>Morning / Day</span>
+                    <span>{t.highlights.dayBtn}</span>
                   </button>
                   <button
                     type="button"
@@ -1779,13 +2484,12 @@ export function App() {
                     }`}
                   >
                     <Moon className="w-[0.875rem] h-[0.875rem] text-[#DFA978] shrink-0" />
-                    <span>Evening / Night</span>
+                    <span>{t.highlights.nightBtn}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* 3 Practical Perks Cards */}
             <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-[2.25rem]">
               {HIGHLIGHT_PILLARS.map((pillar, index) => {
                 const isSelected = pillar.id === selectedPillarId;
@@ -1833,10 +2537,10 @@ export function App() {
                           >
                             <SafeImage
                               src={activePhoto}
-                              alt={`${pillar.title} (${
+                              alt={`${pillar.title[lang]} (${
                                 isEvening
-                                  ? "Evening Ambience"
-                                  : "Morning Daylight"
+                                  ? t.highlights.nightBadge
+                                  : t.highlights.dayBadge
                               })`}
                               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
@@ -1854,7 +2558,9 @@ export function App() {
                               : "bg-[#FAF7F2]/90 text-[#1C1613]"
                           }`}
                         >
-                          {isEvening ? "Night Ambience" : "Daylight"}
+                          {isEvening
+                            ? t.highlights.nightBadge
+                            : t.highlights.dayBadge}
                         </span>
                       </div>
 
@@ -1865,7 +2571,7 @@ export function App() {
                             : "text-[#1C1613] group-hover:text-[#9E5A36]"
                         }`}
                       >
-                        {pillar.title}
+                        {pillar.title[lang]}
                       </h3>
 
                       <p
@@ -1874,8 +2580,8 @@ export function App() {
                         }`}
                       >
                         {isEvening
-                          ? pillar.eveningAtmosphere
-                          : pillar.morningAtmosphere}
+                          ? pillar.eveningAtmosphere[lang]
+                          : pillar.morningAtmosphere[lang]}
                       </p>
                     </div>
 
@@ -1894,7 +2600,7 @@ export function App() {
                             isEvening ? "text-[#DFA978]" : "text-[#9E5A36]"
                           }`}
                         />
-                        <span>{pillar.metaBadge}</span>
+                        <span>{pillar.metaBadge[lang]}</span>
                       </span>
 
                       <span
@@ -1908,7 +2614,11 @@ export function App() {
                               : "bg-[#C8A682]/35 text-[#1C1613] group-hover:bg-[#C8A682]/60"
                         }`}
                       >
-                        <span>{isSelected ? "Selected" : "View Details"}</span>
+                        <span>
+                          {isSelected
+                            ? t.highlights.selected
+                            : t.highlights.viewDetails}
+                        </span>
                       </span>
                     </div>
                   </motion.article>
@@ -1916,14 +2626,13 @@ export function App() {
               })}
             </div>
 
-            {/* Active Highlight Spotlight Panel */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={`${activePillar.id}-${lightingMood}`}
+                key={`${activePillar.id}-${lightingMood}-${lang}`}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
+                transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                 className={`w-full mt-[2.75rem] sm:mt-[3rem] p-[1.5rem] sm:p-[2.25rem] border flex flex-col lg:flex-row lg:items-center justify-between gap-[1.5rem] transition-colors duration-700 ease-out ${
                   isEvening
                     ? "bg-[#211A15]/95 border-[#DFA978]/25"
@@ -1936,19 +2645,19 @@ export function App() {
                       isEvening ? "text-[#FAF7F2]" : "text-[#1C1613]"
                     }`}
                   >
-                    {activePillar.title} — {activePillar.subtitle}
+                    {activePillar.title[lang]} — {activePillar.subtitle[lang]}
                   </h4>
                   <p
                     className={`mt-[0.625rem] text-[0.9375rem] leading-relaxed ${
                       isEvening ? "text-[#EAE1D3]/80" : "text-[#1C1613]/80"
                     }`}
                   >
-                    {activePillar.description}
+                    {activePillar.description[lang]}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap gap-[0.625rem] shrink-0">
-                  {activePillar.amenities.map((amenity) => (
+                  {activePillar.amenities[lang].map((amenity) => (
                     <span
                       key={amenity}
                       className={`inline-flex items-center gap-[0.375rem] border px-[0.875rem] py-[0.5rem] text-[0.75rem] font-medium transition-colors duration-700 ease-out ${
@@ -1971,7 +2680,7 @@ export function App() {
           </div>
         </section>
 
-        {/* ==================== 3. BROADSHEET MENU EXPLORER ==================== */}
+        {/* ==================== 3. MENU EXPLORER WITH -/+ STEPPER & CUSTOMIZATION ==================== */}
         <section
           id="menu"
           className="w-[100vw] py-[4.5rem] sm:py-[6rem] lg:py-[8rem] bg-[#14100D] text-[#F6F1E9] border-t border-white/10"
@@ -1981,7 +2690,7 @@ export function App() {
               <div>
                 <SplitWords
                   as="h2"
-                  text="ManCafe Signature Selection"
+                  text={t.menu.title}
                   className="mt-0 font-serif text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-tight text-[#FAF7F2]"
                 />
               </div>
@@ -2001,7 +2710,7 @@ export function App() {
                           : "bg-transparent text-[#D6C8B4]/80 border-white/15 hover:border-white/40"
                       }`}
                     >
-                      {category}
+                      {t.menu.categories[category]}
                     </motion.button>
                   );
                 })}
@@ -2018,7 +2727,20 @@ export function App() {
                 className="w-full mt-[2.75rem] sm:mt-[3rem] grid grid-cols-1 md:grid-cols-2 gap-x-[3.5rem] gap-y-[2.25rem]"
               >
                 {filteredMenu.map((item, idx) => {
-                  const qty = selectedIds[item.id] ?? 0;
+                  const entry = cart[item.id];
+                  const qty = entry?.quantity ?? 0;
+                  const isCustomizerOpen =
+                    qty > 0 && !collapsedCustomIds[item.id];
+                  const isServedIced =
+                    item.temperature === "Iced" ||
+                    (item.temperature === "Hot / Iced" &&
+                      entry?.temp === "iced");
+
+                  const foodOptions: FoodTag[] =
+                    item.optionPreset === "food-pastry"
+                      ? ["extra_warm", "separate_jam"]
+                      : ["less_spicy", "separate_dip", "extra_crispy"];
+
                   return (
                     <motion.div
                       key={item.id}
@@ -2030,7 +2752,6 @@ export function App() {
                         delay: (idx % 4) * 0.06,
                         ease: EASE_EDITORIAL,
                       }}
-                      whileHover={{ x: 4 }}
                       className="w-full pb-[2rem] border-b border-white/10 flex flex-col justify-between gap-[1rem]"
                     >
                       <div className="w-full">
@@ -2044,33 +2765,250 @@ export function App() {
                         </div>
 
                         <p className="mt-[0.25rem] text-[0.6875rem] font-mono uppercase tracking-wider text-[#D6C8B4]/55">
-                          {item.category} • {item.temperature}
+                          {t.menu.categories[item.category]} •{" "}
+                          {getTempDisplay(item.temperature, lang)}
                         </p>
 
                         <p className="mt-[0.75rem] text-[0.9375rem] text-[#EAE1D3]/75 leading-relaxed">
-                          {item.description}
+                          {item.description[lang]}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-[1rem] pt-[0.25rem]">
-                        <span className="text-[0.75rem] text-[#D6C8B4]/60 italic">
-                          Notes: {item.notes.join(" · ")}
-                        </span>
+                      <div className="w-full space-y-[0.875rem] pt-[0.25rem]">
+                        <div className="flex flex-wrap items-center justify-between gap-[0.75rem]">
+                          <span className="text-[0.75rem] text-[#D6C8B4]/60 italic">
+                            {t.menu.notesPrefix}: {item.notes[lang].join(" · ")}
+                          </span>
 
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.03 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => handleToggleItem(item)}
-                          className={`inline-flex items-center justify-center gap-[0.375rem] px-[0.875rem] py-[0.5rem] min-h-[2.375rem] text-[0.75rem] font-medium uppercase tracking-wider rounded-[2px] border transition-colors shrink-0 ${
-                            qty > 0
-                              ? "bg-[#9E5A36] text-[#FAF7F2] border-[#9E5A36]"
-                              : "border-white/20 text-[#FAF7F2] hover:bg-white/10"
-                          }`}
-                        >
-                          <Plus className="w-[0.875rem] h-[0.875rem]" />
-                          <span>{qty > 0 ? `Added (${qty})` : "Add"}</span>
-                        </motion.button>
+                          {qty === 0 ? (
+                            <motion.button
+                              type="button"
+                              whileHover={{ scale: 1.03 }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => handleAddOrIncrement(item)}
+                              className="inline-flex items-center justify-center gap-[0.375rem] px-[0.875rem] py-[0.5rem] min-h-[2.375rem] text-[0.75rem] font-medium uppercase tracking-wider rounded-[2px] border border-white/20 text-[#FAF7F2] hover:bg-white/10 transition-colors shrink-0"
+                            >
+                              <Plus className="w-[0.875rem] h-[0.875rem]" />
+                              <span>{t.menu.add}</span>
+                            </motion.button>
+                          ) : (
+                            <div className="inline-flex items-center gap-[0.5rem] shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => toggleCustomizerPanel(item.id)}
+                                className={`inline-flex items-center gap-[0.35rem] px-[0.6rem] py-[0.45rem] min-h-[2.375rem] text-[0.6875rem] font-mono uppercase tracking-wider rounded-[2px] border transition-colors ${
+                                  isCustomizerOpen
+                                    ? "border-[#DFA978]/60 text-[#DFA978] bg-[#DFA978]/10"
+                                    : "border-white/20 text-[#EAE1D3]/80 hover:border-white/40"
+                                }`}
+                              >
+                                <SlidersHorizontal className="w-[0.75rem] h-[0.75rem]" />
+                                <span>
+                                  {isCustomizerOpen
+                                    ? t.menu.hideCustomize
+                                    : t.menu.customize}
+                                </span>
+                              </button>
+
+                              <div className="inline-flex items-center border border-[#9E5A36] bg-[#9E5A36] text-[#FAF7F2] rounded-[2px] overflow-hidden">
+                                <button
+                                  type="button"
+                                  aria-label={`Remove one ${item.name}`}
+                                  onClick={() => handleDecrement(item.id)}
+                                  className="inline-flex items-center justify-center w-[2.2rem] h-[2.375rem] hover:bg-[#82492A] transition-colors"
+                                >
+                                  <Minus className="w-[0.85rem] h-[0.85rem]" />
+                                </button>
+                                <span className="min-w-[1.85rem] text-center font-mono text-[0.8125rem] font-medium tabular-nums select-none">
+                                  {qty}
+                                </span>
+                                <button
+                                  type="button"
+                                  aria-label={`Add one ${item.name}`}
+                                  onClick={() => handleAddOrIncrement(item)}
+                                  className="inline-flex items-center justify-center w-[2.2rem] h-[2.375rem] hover:bg-[#82492A] transition-colors"
+                                >
+                                  <Plus className="w-[0.85rem] h-[0.85rem]" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <AnimatePresence initial={false}>
+                          {isCustomizerOpen && entry && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{
+                                duration: 0.24,
+                                ease: EASE_EDITORIAL,
+                              }}
+                              className="overflow-hidden"
+                            >
+                              <div className="w-full bg-[#1C1613] border border-white/12 p-[0.875rem] space-y-[0.75rem] rounded-[2px]">
+                                {item.optionPreset === "drink" ? (
+                                  <>
+                                    {item.temperature === "Hot / Iced" && (
+                                      <div className="flex flex-wrap items-center gap-[0.4rem]">
+                                        <span className="text-[0.625rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60 min-w-[2.9rem]">
+                                          {t.menu.tempLabel}:
+                                        </span>
+                                        {(
+                                          [
+                                            {
+                                              id: "iced",
+                                              label: t.menu.tempIced,
+                                            },
+                                            {
+                                              id: "hot",
+                                              label: t.menu.tempHot,
+                                            },
+                                          ] as const
+                                        ).map((opt) => (
+                                          <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() =>
+                                              updateCartEntry(item.id, {
+                                                temp: opt.id,
+                                              })
+                                            }
+                                            className={`px-[0.55rem] py-[0.28rem] text-[0.6875rem] font-mono rounded-[2px] border transition-colors ${
+                                              entry.temp === opt.id
+                                                ? "bg-[#DFA978] text-[#120E0B] border-[#DFA978] font-medium"
+                                                : "border-white/15 text-[#EAE1D3]/80 hover:border-white/35"
+                                            }`}
+                                          >
+                                            {opt.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    <div className="flex flex-wrap items-center gap-[0.4rem]">
+                                      <span className="text-[0.625rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60 min-w-[2.9rem]">
+                                        {t.menu.sugarLabel}:
+                                      </span>
+                                      {(
+                                        [
+                                          {
+                                            id: "normal",
+                                            label: t.menu.sugarNormal,
+                                          },
+                                          {
+                                            id: "less",
+                                            label: t.menu.sugarLess,
+                                          },
+                                          { id: "no", label: t.menu.sugarNo },
+                                        ] as const
+                                      ).map((opt) => (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() =>
+                                            updateCartEntry(item.id, {
+                                              sugar: opt.id,
+                                            })
+                                          }
+                                          className={`px-[0.55rem] py-[0.28rem] text-[0.6875rem] font-mono rounded-[2px] border transition-colors ${
+                                            entry.sugar === opt.id
+                                              ? "bg-[#DFA978] text-[#120E0B] border-[#DFA978] font-medium"
+                                              : "border-white/15 text-[#EAE1D3]/80 hover:border-white/35"
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      ))}
+                                    </div>
+
+                                    {isServedIced && (
+                                      <div className="flex flex-wrap items-center gap-[0.4rem]">
+                                        <span className="text-[0.625rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60 min-w-[2.9rem]">
+                                          {t.menu.iceLabel}:
+                                        </span>
+                                        {(
+                                          [
+                                            {
+                                              id: "normal",
+                                              label: t.menu.iceNormal,
+                                            },
+                                            {
+                                              id: "less",
+                                              label: t.menu.iceLess,
+                                            },
+                                          ] as const
+                                        ).map((opt) => (
+                                          <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() =>
+                                              updateCartEntry(item.id, {
+                                                ice: opt.id,
+                                              })
+                                            }
+                                            className={`px-[0.55rem] py-[0.28rem] text-[0.6875rem] font-mono rounded-[2px] border transition-colors ${
+                                              entry.ice === opt.id
+                                                ? "bg-[#DFA978] text-[#120E0B] border-[#DFA978] font-medium"
+                                                : "border-white/15 text-[#EAE1D3]/80 hover:border-white/35"
+                                            }`}
+                                          >
+                                            {opt.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </>
+                                ) : (
+                                  <div className="flex flex-wrap items-center gap-[0.4rem]">
+                                    <span className="text-[0.625rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60 mr-[0.2rem]">
+                                      {t.menu.foodOptLabel}:
+                                    </span>
+                                    {foodOptions.map((tag) => {
+                                      const active =
+                                        entry.foodTags.includes(tag);
+                                      return (
+                                        <button
+                                          key={tag}
+                                          type="button"
+                                          onClick={() =>
+                                            toggleFoodTag(item.id, tag)
+                                          }
+                                          className={`px-[0.55rem] py-[0.28rem] text-[0.6875rem] font-mono rounded-[2px] border transition-colors ${
+                                            active
+                                              ? "bg-[#DFA978] text-[#120E0B] border-[#DFA978] font-medium"
+                                              : "border-white/15 text-[#EAE1D3]/80 hover:border-white/35"
+                                          }`}
+                                        >
+                                          {t.menu.foodTags[tag]}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                <div>
+                                  <label className="sr-only">
+                                    {t.menu.noteLabel}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    maxLength={80}
+                                    value={entry.note}
+                                    onChange={(e) =>
+                                      updateCartEntry(item.id, {
+                                        note: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t.menu.notePlaceholder}
+                                    className="w-full bg-[#120E0B] border border-white/15 px-[0.65rem] py-[0.45rem] min-h-[2.3rem] text-[1rem] sm:text-[0.8125rem] text-[#FAF7F2] placeholder:text-[#D6C8B4]/40 rounded-[2px] focus:outline-none focus:border-[#DFA978]"
+                                  />
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     </motion.div>
                   );
@@ -2080,21 +3018,113 @@ export function App() {
           </div>
         </section>
 
-        {/* ==================== 4. READY TO VISIT BANNER + SOCIALS & GMAIL ==================== */}
+        {/* ==================== 4. GOOGLE REVIEWS SECTION (REAL REVIEWS) ==================== */}
+        <section
+          id="reviews"
+          data-cursor-theme="dark"
+          className="w-[100vw] py-[4.5rem] sm:py-[5.5rem] bg-[#191410] text-[#F6F1E9] border-t border-white/10"
+        >
+          <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-[1.5rem] pb-[2.5rem] border-b border-white/10">
+              <div className="w-full max-w-[34rem]">
+                <p className="text-[0.75rem] font-mono uppercase tracking-[0.22em] text-[#DFA978]">
+                  {t.reviews.eyebrow}
+                </p>
+                <SplitWords
+                  as="h2"
+                  text={t.reviews.title}
+                  className="mt-[0.5rem] font-serif text-[clamp(2rem,4.5vw,2.65rem)] font-semibold leading-tight text-[#FAF7F2]"
+                />
+                <p className="mt-[0.65rem] text-[0.9375rem] text-[#EAE1D3]/75 leading-relaxed">
+                  {t.reviews.subtitle}
+                </p>
+              </div>
+
+              <motion.a
+                href={MANCAFE_INFO.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-[0.5rem] border border-[#DFA978]/45 hover:bg-[#DFA978] hover:text-[#120E0B] text-[#DFA978] px-[1.25rem] py-[0.8rem] min-h-[2.75rem] text-[0.75rem] font-medium uppercase tracking-[0.14em] rounded-[2px] transition-colors shrink-0"
+              >
+                <Star className="w-[0.875rem] h-[0.875rem] fill-current" />
+                <span>{t.reviews.cta}</span>
+                <ExternalLink className="w-[0.85rem] h-[0.85rem] opacity-75" />
+              </motion.a>
+            </div>
+
+            <div className="mt-[2.5rem] grid grid-cols-1 md:grid-cols-3 gap-[1.5rem]">
+              {GOOGLE_REVIEWS.map((review, index) => (
+                <motion.article
+                  key={review.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{
+                    duration: 0.55,
+                    delay: index * 0.08,
+                    ease: EASE_EDITORIAL,
+                  }}
+                  className="bg-[#120E0B] border border-white/10 p-[1.5rem] flex flex-col justify-between gap-[1.25rem]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-[0.5rem]">
+                      <div
+                        className="flex items-center gap-[0.2rem] text-[#DFA978]"
+                        aria-label={`${review.rating} / 5`}
+                      >
+                        {Array.from({ length: 5 }).map((_, starIdx) => (
+                          <Star
+                            key={starIdx}
+                            className={`w-[0.875rem] h-[0.875rem] ${
+                              starIdx < review.rating
+                                ? "fill-current"
+                                : "opacity-25"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <Quote className="w-[1rem] h-[1rem] text-[#DFA978]/45 shrink-0" />
+                    </div>
+
+                    <p className="mt-[1rem] font-serif italic text-[1.125rem] leading-relaxed text-[#FAF7F2]/90">
+                      “{review.quote[lang]}”
+                    </p>
+                  </div>
+
+                  <div className="pt-[0.875rem] border-t border-white/10 flex items-end justify-between gap-[0.75rem]">
+                    <div className="min-w-0">
+                      <span className="block text-[0.875rem] font-medium text-[#FAF7F2] truncate">
+                        {review.author}
+                      </span>
+                      <span className="block mt-[0.15rem] text-[0.6875rem] font-mono text-[#DFA978]/75">
+                        {review.meta[lang]}
+                      </span>
+                    </div>
+                    <span className="text-[0.6875rem] font-mono text-[#D6C8B4]/55 shrink-0">
+                      {review.date[lang]}
+                    </span>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ==================== 5. READY TO VISIT BANNER + SOCIALS & GMAIL ==================== */}
         <section className="w-[100vw] bg-[#5D5650] text-[#FAF7F2] py-[3.5rem] sm:py-[4rem] border-y border-white/10">
           <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-[1.75rem]">
             <div className="w-full lg:w-auto">
               <SplitWords
                 as="h2"
-                text="Ready to visit ManCafe in Medan Deli?"
+                text={t.banner.title}
                 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-semibold text-[#FAF7F2]"
               />
               <p className="mt-[0.5rem] text-[0.9375rem] text-[#FAF7F2]/85">
-                Reserve a work-friendly table or send your order notes ahead via
-                WhatsApp.
+                {t.banner.subtitle}
               </p>
 
-              {/* Instagram, Facebook & Gmail */}
               <div className="mt-[1.25rem] flex flex-wrap items-center gap-x-[1.5rem] gap-y-[0.625rem] text-[0.8125rem] font-mono text-[#FAF7F2]">
                 <a
                   href={MANCAFE_INFO.socials.instagramUrl}
@@ -2133,13 +3163,13 @@ export function App() {
               whileTap={{ scale: 0.97 }}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-[0.625rem] border border-[#FAF7F2]/60 hover:bg-[#FAF7F2] hover:text-[#1C1613] px-[1.5rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.18em] rounded-[2px] transition-colors shrink-0"
             >
-              <span>Find Our Location</span>
+              <span>{t.banner.cta}</span>
               <ArrowRight className="w-[1rem] h-[1rem]" />
             </motion.a>
           </div>
         </section>
 
-        {/* ==================== 5. ICON CONTACT STRIP ==================== */}
+        {/* ==================== 6. ICON CONTACT STRIP ==================== */}
         <section className="w-[100vw] bg-[#1F1915] text-[#EAE1D3] py-[2.5rem] sm:py-[2.75rem] border-b border-white/10">
           <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto grid grid-cols-1 md:grid-cols-3 gap-[1.75rem] sm:gap-[2rem] text-[0.875rem]">
             <motion.div
@@ -2154,7 +3184,7 @@ export function App() {
               </div>
               <div>
                 <span className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60">
-                  Phone &amp; WhatsApp
+                  {t.contact.phone}
                 </span>
                 <span className="font-mono text-[#FAF7F2]">
                   {MANCAFE_INFO.phoneDisplay}
@@ -2174,10 +3204,10 @@ export function App() {
               </div>
               <div>
                 <span className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60">
-                  Opening Hours
+                  {t.contact.hours}
                 </span>
                 <span className="text-[#FAF7F2]">
-                  {MANCAFE_INFO.openingHours}
+                  {MANCAFE_INFO.openingHours[lang]}
                 </span>
               </div>
             </motion.div>
@@ -2194,7 +3224,7 @@ export function App() {
               </div>
               <div>
                 <span className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#D6C8B4]/60">
-                  Medan Deli Address
+                  {t.contact.address}
                 </span>
                 <span className="text-[#FAF7F2]">
                   {MANCAFE_INFO.shortAddress}
@@ -2204,51 +3234,28 @@ export function App() {
           </div>
         </section>
 
-        {/* ==================== 6. INTERACTIVE GRID + GLOW LOCATION MAP & RESERVATION ==================== */}
+        {/* ==================== 7. STATIC ZERO-LAG GRID LOCATION & RESERVATION ==================== */}
         <section
           id="visit"
           ref={visitSectionRef}
-          onPointerEnter={handleVisitPointerEnter}
-          onPointerMove={handleVisitPointerMove}
-          onPointerLeave={handleVisitPointerLeave}
           className="relative overflow-hidden w-[100vw] py-[4.5rem] sm:py-[6rem] lg:py-[8rem] bg-[#120E0B] text-[#F6F1E9]"
         >
-          {/* Ambient soft warm tint visible on both mobile and desktop */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,rgba(223,169,120,0.07),transparent_62%)]"
+            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,rgba(223,169,120,0.06),transparent_62%)]"
           />
-
-          {/* Base architectural grid fading softly at top & bottom */}
           <div
             aria-hidden="true"
             className="visit-grid-base pointer-events-none absolute inset-0 z-0"
           />
 
-          {/* Cursor-following warm ambient spotlight glow */}
-          <div
-            aria-hidden="true"
-            className={`visit-spotlight pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-out ${
-              visitGlowActive ? "opacity-100" : "opacity-0"
-            }`}
-          />
-
-          {/* Illuminated copper grid + glimmering intersection dots revealed under cursor light */}
-          <div
-            aria-hidden="true"
-            className={`visit-grid-glow pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-out ${
-              visitGlowActive ? "opacity-100" : "opacity-0"
-            }`}
-          />
-
           <div className="relative z-10 w-[92%] sm:w-[90%] max-w-[72rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-[2rem] sm:gap-[2.5rem] items-stretch">
-            {/* Left: Map & Direct Link */}
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
-              className="w-full lg:col-span-6 bg-[#191410]/88 backdrop-blur-[2px] border border-white/12 p-[1.5rem] sm:p-[2.25rem] flex flex-col justify-between space-y-[1.5rem]"
+              className="w-full lg:col-span-6 bg-[#191410]/94 border border-white/12 p-[1.5rem] sm:p-[2.25rem] flex flex-col justify-between space-y-[1.5rem]"
             >
               <div className="w-full">
                 <SplitWords
@@ -2260,7 +3267,7 @@ export function App() {
                   {MANCAFE_INFO.address}
                 </p>
                 <p className="mt-[0.5rem] text-[0.75rem] font-mono text-[#D6C8B4]/60 break-words">
-                  Coordinates: {MANCAFE_INFO.coordinates.label} (
+                  {t.visit.coordinates}: {MANCAFE_INFO.coordinates.label} (
                   {MANCAFE_INFO.plusCode})
                 </p>
               </div>
@@ -2288,7 +3295,7 @@ export function App() {
                   className="w-full inline-flex items-center justify-center gap-[0.5rem] bg-[#FAF7F2] hover:bg-[#EAE1D3] text-[#120E0B] px-[1.25rem] py-[0.875rem] min-h-[2.875rem] text-[0.75rem] font-medium uppercase tracking-[0.14em] rounded-[2px] transition-colors"
                 >
                   <Navigation className="w-[0.875rem] h-[0.875rem]" />
-                  <span>Google Maps</span>
+                  <span>{t.visit.googleMaps}</span>
                   <ExternalLink className="w-[0.875rem] h-[0.875rem] opacity-65" />
                 </motion.a>
 
@@ -2302,19 +3309,18 @@ export function App() {
                   {copied ? (
                     <>
                       <Check className="w-[0.875rem] h-[0.875rem] text-emerald-400" />
-                      <span className="text-emerald-300">Copied</span>
+                      <span className="text-emerald-300">{t.visit.copied}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-[0.875rem] h-[0.875rem] text-[#DFA978]" />
-                      <span>Copy Address</span>
+                      <span>{t.visit.copyAddress}</span>
                     </>
                   )}
                 </motion.button>
               </div>
             </motion.div>
 
-            {/* Right: Flexible Arrival Time WhatsApp Reservation (White Box) */}
             <motion.div
               data-cursor-theme="light"
               initial={{ opacity: 0, y: 24 }}
@@ -2326,51 +3332,45 @@ export function App() {
               <div className="w-full space-y-[1.125rem]">
                 <div>
                   <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#9E5A36]">
-                    Quick WhatsApp Reservation
+                    {t.visit.waEyebrow}
                   </span>
                   <SplitWords
                     as="h3"
-                    text="Book a Table in Seconds"
+                    text={t.visit.waTitle}
                     className="mt-[0.375rem] font-serif text-[clamp(1.6rem,3vw,1.875rem)] font-semibold text-[#1C1613]"
                   />
                 </div>
 
-                {/* Step 1: Purpose */}
                 <div className="w-full grid grid-cols-3 gap-[0.5rem]">
-                  {[
-                    { id: "wfc", label: "WFC Table" },
-                    { id: "hangout", label: "Hangout" },
-                    { id: "preorder", label: "Pre-Order" },
-                  ].map((opt) => (
+                  {(["wfc", "hangout", "preorder"] as const).map((intentId) => (
                     <motion.button
-                      key={opt.id}
+                      key={intentId}
                       type="button"
                       whileTap={{ scale: 0.97 }}
-                      onClick={() => setIntent(opt.id as VisitIntent)}
+                      onClick={() => setIntent(intentId)}
                       className={`w-full py-[0.65rem] px-[0.5rem] min-h-[2.625rem] text-[0.6875rem] sm:text-[0.75rem] font-medium uppercase tracking-wider border rounded-[2px] transition-colors ${
-                        intent === opt.id
+                        intent === intentId
                           ? "bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]"
                           : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
                       }`}
                     >
-                      {opt.label}
+                      {t.visit.intents[intentId]}
                     </motion.button>
                   ))}
                 </div>
 
-                {/* Step 2: Party Size */}
                 <div>
                   <span className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#1C1613]/70 mb-[0.45rem]">
-                    Party Size
+                    {t.visit.partyLabel}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-[0.45rem]">
-                    {GUEST_OPTIONS.map((option) => (
+                    {t.visit.guests.map((option, idx) => (
                       <button
                         key={option}
                         type="button"
-                        onClick={() => setGuestCount(option)}
+                        onClick={() => setGuestIndex(idx)}
                         className={`py-[0.55rem] px-[0.5rem] min-h-[2.45rem] text-[0.75rem] font-medium border rounded-[2px] transition-colors ${
-                          guestCount === option
+                          guestIndex === idx
                             ? "bg-[#9E5A36] text-[#FAF7F2] border-[#9E5A36]"
                             : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
                         }`}
@@ -2381,42 +3381,33 @@ export function App() {
                   </div>
                 </div>
 
-                {/* Step 3: Flexible Day & Custom Hour/Minute Picker */}
                 <div className="space-y-[0.55rem]">
                   <div className="flex items-center justify-between gap-[0.5rem]">
                     <span className="text-[0.6875rem] font-mono uppercase tracking-wider text-[#1C1613]/70">
-                      Arrival Day &amp; Time
+                      {t.visit.arrivalLabel}
                     </span>
                     <span className="text-[0.6875rem] font-mono text-[#9E5A36]">
-                      Open 09:00 – 23:00 WIB
+                      {t.visit.openShort}
                     </span>
                   </div>
 
-                  {/* Day Switcher: Today | Tomorrow | Pick Date */}
                   <div className="grid grid-cols-3 gap-[0.45rem]">
-                    {[
-                      { id: "today", label: "Today" },
-                      { id: "tomorrow", label: "Tomorrow" },
-                      { id: "custom", label: "Pick Date" },
-                    ].map((dayOpt) => (
+                    {(["today", "tomorrow", "custom"] as const).map((dayId) => (
                       <button
-                        key={dayOpt.id}
+                        key={dayId}
                         type="button"
-                        onClick={() =>
-                          setArrivalDayMode(dayOpt.id as ArrivalDayMode)
-                        }
+                        onClick={() => setArrivalDayMode(dayId)}
                         className={`py-[0.55rem] px-[0.5rem] min-h-[2.45rem] text-[0.75rem] font-medium border rounded-[2px] transition-colors ${
-                          arrivalDayMode === dayOpt.id
+                          arrivalDayMode === dayId
                             ? "bg-[#1C1613] text-[#FAF7F2] border-[#1C1613]"
                             : "bg-[#F2ECE1] text-[#1C1613] border-[#1C1613]/15 hover:bg-[#E7DEC8]"
                         }`}
                       >
-                        {dayOpt.label}
+                        {t.visit.days[dayId]}
                       </button>
                     ))}
                   </div>
 
-                  {/* Custom Date Input (shown when Pick Date is selected) */}
                   {arrivalDayMode === "custom" && (
                     <div className="relative w-full">
                       <Calendar className="w-[0.95rem] h-[0.95rem] text-[#9E5A36] absolute left-[0.75rem] top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -2430,13 +3421,12 @@ export function App() {
                     </div>
                   )}
 
-                  {/* Exact Clock Input + 1-Tap Hour Shortcuts */}
                   <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-[0.5rem]">
                     <div className="relative w-full sm:w-[42%] shrink-0">
                       <Clock className="w-[0.95rem] h-[0.95rem] text-[#9E5A36] absolute left-[0.75rem] top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="time"
-                        aria-label="Custom arrival time"
+                        aria-label={t.visit.arrivalLabel}
                         min="09:00"
                         max="23:00"
                         value={arrivalClock}
@@ -2475,41 +3465,57 @@ export function App() {
                   </div>
                 </div>
 
-                {/* Step 4: Optional Name */}
                 <div className="w-full">
                   <label className="block text-[0.6875rem] font-mono uppercase tracking-wider text-[#1C1613]/70 mb-[0.375rem]">
-                    Your Name (Optional)
+                    {t.visit.nameLabel}
                   </label>
                   <input
                     type="text"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Enter your name..."
+                    placeholder={t.visit.namePlaceholder}
                     className="w-full bg-[#F2ECE1] border border-[#1C1613]/20 px-[0.75rem] py-[0.625rem] min-h-[2.75rem] text-[1rem] sm:text-[0.875rem] text-[#1C1613] rounded-[2px] focus:outline-none focus:border-[#9E5A36]"
                   />
                 </div>
 
                 {orderItems.length > 0 && (
-                  <div className="w-full bg-[#F2ECE1] border border-[#9E5A36]/40 p-[0.875rem] text-[0.75rem]">
+                  <div className="w-full bg-[#F2ECE1] border border-[#9E5A36]/40 p-[0.875rem] text-[0.75rem] space-y-[0.45rem]">
                     <div className="flex items-center justify-between gap-[0.5rem] font-medium text-[#1C1613]">
                       <span>
-                        Selected Items ({orderItems.length} types • Est. IDR{" "}
-                        {totalEstimate.toLocaleString("en-US")})
+                        {t.visit.selectedItemsPrefix} ({orderItems.length}{" "}
+                        {t.visit.typesUnit} • Est. IDR{" "}
+                        {totalEstimate.toLocaleString(
+                          lang === "id" ? "id-ID" : "en-US",
+                        )}
+                        )
                       </span>
                       <button
                         type="button"
-                        onClick={() => setSelectedIds({})}
+                        onClick={() => setCart({})}
                         className="inline-flex items-center gap-[0.25rem] text-red-700 hover:underline shrink-0"
                       >
                         <Trash2 className="w-[0.75rem] h-[0.75rem]" />
-                        <span>Clear</span>
+                        <span>{t.visit.clear}</span>
                       </button>
                     </div>
-                    <p className="mt-[0.25rem] text-[#1C1613]/75">
-                      {orderItems
-                        .map((o) => `${o.item.name} (${o.quantity}x)`)
-                        .join(", ")}
-                    </p>
+                    <ul className="space-y-[0.25rem] text-[#1C1613]/80">
+                      {orderItems.map(({ item, entry }) => {
+                        const specs = formatEntrySpecs(item, entry, lang);
+                        return (
+                          <li key={item.id}>
+                            <span className="font-medium text-[#1C1613]">
+                              {item.name} ({entry.quantity}x)
+                            </span>
+                            {specs ? (
+                              <span className="text-[#1C1613]/65">
+                                {" "}
+                                — {specs}
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 )}
 
@@ -2527,15 +3533,49 @@ export function App() {
                 className="w-full inline-flex items-center justify-center gap-[0.625rem] bg-[#1F7A4C] hover:bg-[#19663F] text-white px-[1.5rem] py-[1rem] min-h-[3rem] text-[0.75rem] font-medium uppercase tracking-[0.16em] rounded-[2px] transition-colors"
               >
                 <MessageCircle className="w-[1rem] h-[1rem]" />
-                <span>Send via WhatsApp</span>
+                <span>{t.visit.sendWa}</span>
               </motion.a>
             </motion.div>
           </div>
         </section>
       </main>
 
+      {/* ==================== MOBILE FLOATING ORDER BAR ==================== */}
+      <AnimatePresence>
+        {totalSelectedCount > 0 && !hideFloatingBar && (
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+            className="md:hidden fixed bottom-[0.875rem] inset-x-[4%] z-[45]"
+          >
+            <button
+              type="button"
+              onClick={() => scrollToTarget("#visit")}
+              className="w-full flex items-center justify-between gap-[0.75rem] bg-[#1A1410]/96 border border-[#DFA978]/50 text-[#FAF7F2] px-[1rem] py-[0.8rem] rounded-[3px] shadow-[0_12px_32px_rgba(0,0,0,0.55)] active:scale-[0.99] transition-transform"
+            >
+              <div className="flex flex-col items-start text-left">
+                <span className="font-mono text-[0.75rem] font-medium text-[#FAF7F2] tabular-nums">
+                  {totalSelectedCount} {t.floatingBar.itemUnit} •{" "}
+                  {formatCompactK(totalEstimate)}
+                </span>
+              </div>
+
+              <span className="inline-flex items-center gap-[0.375rem] bg-[#9E5A36] text-[#FAF7F2] px-[0.75rem] py-[0.45rem] rounded-[2px] text-[0.6875rem] font-medium uppercase tracking-[0.1em] shrink-0">
+                <span>{t.floatingBar.continue}</span>
+                <ArrowRight className="w-[0.85rem] h-[0.85rem]" />
+              </span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ==================== FULL-SCREEN ARCHITECTURAL FOOTER ==================== */}
-      <footer className="w-[100vw] bg-[#0B0907] text-[#D6C8B4]/75 border-t border-white/10 py-[3.5rem] sm:py-[4rem]">
+      <footer
+        ref={footerRef}
+        className="w-[100vw] bg-[#0B0907] text-[#D6C8B4]/75 border-t border-white/10 py-[3.5rem] sm:py-[4rem]"
+      >
         <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto grid grid-cols-1 md:grid-cols-12 gap-[2.25rem] sm:gap-[2.5rem] pb-[3rem] border-b border-white/10">
           <div className="md:col-span-5">
             <div className="inline-flex items-center gap-[0.75rem]">
@@ -2548,15 +3588,13 @@ export function App() {
               </span>
             </div>
             <p className="mt-[1rem] text-[0.875rem] text-[#D6C8B4]/70 leading-relaxed max-w-[24rem]">
-              {MANCAFE_INFO.legalName} — A neighborhood specialty coffee house
-              in Medan Deli built for unhurried brews, work sessions, and
-              late-night catch-ups.
+              {MANCAFE_INFO.legalName} — {t.footer.tagline}
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-[0.5rem] text-[0.75rem]">
             <p className="font-mono uppercase tracking-[0.2em] text-[#DFA978]">
-              Navigation
+              {t.footer.navTitle}
             </p>
             <ul className="space-y-[0.625rem] pt-[0.375rem]">
               <li>
@@ -2565,7 +3603,7 @@ export function App() {
                   onClick={(e) => scrollToSection(e, "#home")}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
-                  Home
+                  {t.nav.home}
                 </a>
               </li>
               <li>
@@ -2574,7 +3612,7 @@ export function App() {
                   onClick={(e) => scrollToSection(e, "#highlights")}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
-                  Highlights
+                  {t.nav.highlights}
                 </a>
               </li>
               <li>
@@ -2583,7 +3621,16 @@ export function App() {
                   onClick={(e) => scrollToSection(e, "#menu")}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
-                  Menu Selection
+                  {t.footer.navMenu}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#reviews"
+                  onClick={(e) => scrollToSection(e, "#reviews")}
+                  className="hover:text-[#FAF7F2] transition-colors"
+                >
+                  {t.nav.reviews}
                 </a>
               </li>
               <li>
@@ -2592,7 +3639,7 @@ export function App() {
                   onClick={(e) => scrollToSection(e, "#visit")}
                   className="hover:text-[#FAF7F2] transition-colors"
                 >
-                  Location &amp; Booking
+                  {t.footer.navVisit}
                 </a>
               </li>
             </ul>
@@ -2600,7 +3647,7 @@ export function App() {
 
           <div className="md:col-span-4 space-y-[0.5rem] text-[0.75rem]">
             <p className="font-mono uppercase tracking-[0.2em] text-[#DFA978]">
-              Visit Us
+              {t.footer.visitTitle}
             </p>
             <p className="pt-[0.375rem] leading-relaxed">
               {MANCAFE_INFO.address}
@@ -2613,10 +3660,10 @@ export function App() {
 
         <div className="w-[92%] sm:w-[90%] max-w-[72rem] mx-auto pt-[2rem] flex flex-col sm:flex-row items-center justify-between gap-[1rem] text-[0.75rem] text-[#D6C8B4]/50 text-center sm:text-left">
           <span>
-            © {new Date().getFullYear()} {MANCAFE_INFO.legalName}. All rights
-            reserved.
+            © {new Date().getFullYear()} {MANCAFE_INFO.legalName}.{" "}
+            {t.footer.rights}
           </span>
-          <span>Medan Deli, North Sumatra</span>
+          <span>{t.footer.city}</span>
         </div>
       </footer>
     </div>
